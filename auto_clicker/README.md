@@ -13,13 +13,34 @@ pip install -r requirements.txt
 
 ## 🚀 Como Usar
 
-### 🖥️ Método 1: Interface Gráfica (Recomendado)
+### 📦 Método 1: Executável (.exe) - RECOMENDADO
+
+**Para gerar um executável standalone:**
+
+1. Execute o script de build:
+   ```bash
+   build_exe.bat
+   ```
+   Ou:
+   ```bash
+   python build_exe.py
+   ```
+
+2. O executável será gerado em `dist/MacroClicker.exe`
+
+3. Você pode copiar este arquivo para qualquer lugar e executá-lo sem precisar do Python!
+
+**Para mais detalhes, consulte:** `GUIA_BUILD.md`
+
+### 🖥️ Método 2: Interface Gráfica (Python)
 
 Execute a interface gráfica para configurar tudo visualmente:
 
 ```bash
 python macro_gui.py
 ```
+
+Ou use o arquivo `iniciar.bat` (duplo clique no Windows).
 
 **Recursos da GUI:**
 - ✅ Captura de posição do mouse em tempo real
@@ -38,7 +59,7 @@ python macro_gui.py
 6. Clique em **"▶ INICIAR"** para começar
 7. Pressione a tecla configurada para clicar na posição
 
-### 📝 Método 2: Script de Linha de Comando
+### 📝 Método 3: Script de Linha de Comando
 
 #### Passo 1: Descobrir a Posição
 
@@ -89,4 +110,9 @@ python macro_clicker.py
 | `macro_gui.py` | **Interface gráfica** - Recomendado para uso |
 | `macro_clicker.py` | Script de linha de comando do macro |
 | `get_mouse_position.py` | Utilitário para capturar coordenadas (modo terminal) |
+| `build_exe.py` | Script Python para gerar executável |
+| `build_exe.bat` | Atalho Windows para gerar executável |
+| `MacroClicker.spec` | Configuração do PyInstaller |
+| `GUIA_BUILD.md` | Guia detalhado para gerar executável |
 | `requirements.txt` | Dependências Python |
+| `iniciar.bat` | Atalho para iniciar a GUI |

@@ -138,3 +138,11 @@ desktop.ini
 *.tmp
 *.temp
 *.bak
+
+# PyInstaller / Executáveis
+build/
+dist/
+*.spec.bak
+*.exe
+*.app
+*.dmg
