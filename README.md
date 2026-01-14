@@ -8,7 +8,8 @@ Script de automação para cliques rápidos em posições específicas da tela, 
 
 ### Método Rápido - Executável (.exe) ⭐ RECOMENDADO
 
-1. Baixe o `MacroClicker.exe` da seção [Releases](https://github.com/MatheusPereira64/Auto-macro-for-screen-position/releases)
+1. Baixe o `MacroClicker.exe` da pasta [`releases/`](releases/) do repositório
+   - Ou da seção [Releases do GitHub](https://github.com/MatheusPereira64/Auto-macro-for-screen-position/releases)
 2. Execute o arquivo (duplo clique)
 3. Pronto! Não precisa instalar nada
 
@@ -29,18 +30,19 @@ python macro_gui.py
 
 **Para usuários que não querem instalar Python:**
 
-1. Baixe o arquivo `MacroClicker.exe` da seção [Releases](https://github.com/MatheusPereira64/Auto-macro-for-screen-position/releases)
+1. Baixe o arquivo `MacroClicker.exe` da pasta [`releases/`](releases/) deste repositório
+   - Ou da seção [Releases do GitHub](https://github.com/MatheusPereira64/Auto-macro-for-screen-position/releases)
 2. Execute o arquivo `.exe` (duplo clique)
 3. Pronto! Não precisa instalar nada
 
-**Para gerar seu próprio executável:**
+**Para desenvolvedores gerarem o executável:**
 
 ```bash
 cd auto_clicker
 build_exe.bat
 ```
 
-O executável será gerado em `dist/MacroClicker.exe`
+O executável será gerado automaticamente em `releases/MacroClicker.exe` e também em `auto_clicker/dist/MacroClicker.exe`
 
 ### 🖥️ Método 2: Interface Gráfica (Python)
 
@@ -86,16 +88,20 @@ python macro_clicker.py
 
 ```
 Macro Script for character selection/
-└── auto_clicker/
-    ├── macro_gui.py          # Interface gráfica
-    ├── macro_clicker.py      # Script de linha de comando
-    ├── get_mouse_position.py # Utilitário para capturar coordenadas
-    ├── requirements.txt      # Dependências Python
-    ├── build_exe.py          # Script para gerar executável
-    ├── build_exe.bat         # Atalho para gerar executável (Windows)
-    ├── MacroClicker.spec     # Configuração do PyInstaller
-    ├── iniciar.bat           # Atalho para iniciar a GUI (Windows)
-    └── README.md             # Documentação detalhada
+├── releases/
+│   └── MacroClicker.exe      # Executável pronto para download ⭐
+├── auto_clicker/
+│   ├── macro_gui.py          # Interface gráfica
+│   ├── macro_clicker.py      # Script de linha de comando
+│   ├── get_mouse_position.py # Utilitário para capturar coordenadas
+│   ├── requirements.txt      # Dependências Python
+│   ├── build_exe.py          # Script para gerar executável
+│   ├── build_exe.bat         # Atalho para gerar executável (Windows)
+│   ├── MacroClicker.spec     # Configuração do PyInstaller
+│   ├── iniciar.bat           # Atalho para iniciar a GUI (Windows)
+│   └── README.md             # Documentação detalhada
+├── GUIA_INSTALACAO.md        # Guia completo de instalação
+└── README.md                 # Este arquivo
 ```
 
 ## 🔧 Requisitos
@@ -121,7 +127,6 @@ Este projeto é fornecido "como está" para uso pessoal e educacional.
 
 - 📥 [**Guia de Instalação Completo**](GUIA_INSTALACAO.md) - Passo a passo detalhado para iniciantes
 - 🔨 [**Guia de Build**](auto_clicker/GUIA_BUILD.md) - Como gerar o executável
-- 📝 [**Guia de Git**](GUIA_GIT.md) - Comandos Git úteis
 
 ## 🤝 Contribuições
 

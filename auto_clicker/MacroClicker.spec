@@ -49,5 +49,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon='Imgs/icon_macro_clicker.png',
+    icon='Imgs/icon_macro_clicker.ico',
 )

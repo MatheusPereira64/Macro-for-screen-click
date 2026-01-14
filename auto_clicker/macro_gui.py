@@ -11,6 +11,7 @@ import keyboard
 import threading
 import time
 import os
+import sys
 
 # Configurações de segurança
 pyautogui.FAILSAFE = True
@@ -190,6 +191,21 @@ class MacroGUI:
         )
         warning_label.pack(pady=10)
         
+        # Menu de ajuda/desinstalação
+        help_frame = tk.Frame(main_frame)
+        help_frame.pack(pady=5, fill=tk.X)
+        
+        desinstall_btn = tk.Button(
+            help_frame,
+            text="🗑️ Desinstalar",
+            command=self.uninstall_app,
+            bg="#95a5a6",
+            fg="white",
+            font=("Arial", 8),
+            cursor="hand2"
+        )
+        desinstall_btn.pack(side=tk.RIGHT, padx=5)
+        
     def start_position_capture(self):
         """Inicia a captura da posição do mouse"""
         if self.capturing_position:
@@ -318,6 +334,105 @@ class MacroGUI:
         finally:
             if self.is_running:
                 self.root.after(0, self.stop_macro)
+    
+    def uninstall_app(self):
+        """Opção de desinstalação do aplicativo"""
+        resultado = messagebox.askyesno(
+            "Desinstalar Macro Clicker",
+            "Deseja desinstalar o Macro Clicker?\n\n"
+            "Isso irá:\n"
+            "• Limpar arquivos de configuração\n"
+            "• Remover atalhos (se existirem)\n\n"
+            "Você precisará deletar manualmente o arquivo .exe",
+            icon="warning"
+        )
+        
+        if not resultado:
+            return
+        
+        try:
+            # Caminho do executável atual
+            if getattr(sys, 'frozen', False):
+                # Executável compilado
+                exe_path = sys.executable
+            else:
+                # Script Python
+                exe_path = os.path.abspath(__file__)
+            
+            exe_dir = os.path.dirname(exe_path)
+            exe_name = os.path.basename(exe_path)
+            
+            # Limpar arquivos temporários/cache
+            temp_files = []
+            appdata_local = os.path.join(os.getenv('LOCALAPPDATA', ''), 'MacroClicker')
+            
+            if os.path.exists(appdata_local):
+                temp_files.append(appdata_local)
+            
+            # Tentar remover atalho da área de trabalho
+            desktop = os.path.join(os.path.expanduser('~'), 'Desktop')
+            shortcut = os.path.join(desktop, 'MacroClicker.lnk')
+            
+            removed_items = []
+            errors = []
+            
+            # Remover atalho se existir
+            if os.path.exists(shortcut):
+                try:
+                    os.remove(shortcut)
+                    removed_items.append("Atalho da área de trabalho")
+                except Exception as e:
+                    errors.append(f"Atalho: {str(e)}")
+            
+            # Remover pasta de dados do app se existir
+            for temp_path in temp_files:
+                if os.path.exists(temp_path):
+                    try:
+                        import shutil
+                        shutil.rmtree(temp_path)
+                        removed_items.append(f"Arquivos de configuração ({os.path.basename(temp_path)})")
+                    except Exception as e:
+                        errors.append(f"Configuração: {str(e)}")
+            
+            # Mensagem final
+            mensagem = "Desinstalação concluída!\n\n"
+            
+            if removed_items:
+                mensagem += "Itens removidos:\n"
+                for item in removed_items:
+                    mensagem += f"• {item}\n"
+                mensagem += "\n"
+            else:
+                mensagem += "Nenhum arquivo adicional foi encontrado.\n\n"
+            
+            mensagem += "Para concluir a desinstalação:\n"
+            mensagem += f"• Delete o arquivo: {exe_name}\n"
+            mensagem += f"• Localização: {os.path.dirname(exe_path)}"
+            
+            if errors:
+                mensagem += f"\n\nAvisos:\n"
+                for error in errors:
+                    mensagem += f"• {error}\n"
+            
+            messagebox.showinfo("Desinstalação", mensagem)
+            
+            # Pergunta se quer fechar o aplicativo
+            fechar = messagebox.askyesno(
+                "Fechar Aplicativo",
+                "Deseja fechar o Macro Clicker agora?\n\n"
+                "Você pode deletar o arquivo .exe após fechar."
+            )
+            
+            if fechar:
+                self.root.quit()
+                self.root.destroy()
+                
+        except Exception as e:
+            messagebox.showerror(
+                "Erro na Desinstalação",
+                f"Ocorreu um erro durante a desinstalação:\n\n{str(e)}\n\n"
+                "Você pode deletar manualmente o arquivo .exe."
+            )
 
 
 def main():
