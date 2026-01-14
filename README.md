@@ -4,11 +4,10 @@ Script de automação para cliques rápidos em posições específicas da tela, 
 
 ## 📦 Instalação
 
-> 📖 **NOVO USUÁRIO?** Leia o [**GUIA DE INSTALAÇÃO COMPLETO**](GUIA_INSTALACAO.md) com passo a passo detalhado!
 
 ### Método Rápido - Executável (.exe) ⭐ RECOMENDADO
 
-1. Baixe o `MacroClicker.exe` da pasta [`releases/`](releases/) do repositório
+1. Execute o `MacroClicker.exe` da pasta [`releases/`](releases/) do repositório
    - Ou da seção [Releases do GitHub](https://github.com/MatheusPereira64/Auto-macro-for-screen-position/releases)
 2. Execute o arquivo (duplo clique)
 3. Pronto! Não precisa instalar nada
