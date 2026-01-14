@@ -6,7 +6,10 @@ a = Analysis(
     ['macro_gui.py'],
     pathex=[],
     binaries=[],
-    datas=[('README.md', '.')],
+    datas=[
+        ('README.md', '.'),
+        ('Imgs/icon_macro_clicker.png', 'Imgs'),
+    ],
     hiddenimports=[
         'keyboard',
         'pyautogui',
@@ -46,5 +49,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=None,
+    icon='Imgs/icon_macro_clicker.png',
 )

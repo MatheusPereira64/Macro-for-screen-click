@@ -4,11 +4,23 @@ Script de automação para cliques rápidos em posições específicas da tela, 
 
 ## 📦 Instalação
 
+> 📖 **NOVO USUÁRIO?** Leia o [**GUIA DE INSTALAÇÃO COMPLETO**](GUIA_INSTALACAO.md) com passo a passo detalhado!
+
+### Método Rápido - Executável (.exe) ⭐ RECOMENDADO
+
+1. Baixe o `MacroClicker.exe` da seção [Releases](https://github.com/MatheusPereira64/Auto-macro-for-screen-position/releases)
+2. Execute o arquivo (duplo clique)
+3. Pronto! Não precisa instalar nada
+
+### Método Alternativo - Código Fonte
+
 1. Certifique-se de ter o Python 3.7+ instalado
-2. Abra o terminal na pasta `auto_clicker` e execute:
+2. Baixe o código fonte (ZIP ou clone o repositório)
+3. Abra o terminal na pasta `auto_clicker` e execute:
 
 ```bash
 pip install -r requirements.txt
+python macro_gui.py
 ```
 
 ## 🚀 Como Usar
@@ -104,6 +116,12 @@ Macro Script for character selection/
 ## 📝 Licença
 
 Este projeto é fornecido "como está" para uso pessoal e educacional.
+
+## 📚 Documentação Adicional
+
+- 📥 [**Guia de Instalação Completo**](GUIA_INSTALACAO.md) - Passo a passo detalhado para iniciantes
+- 🔨 [**Guia de Build**](auto_clicker/GUIA_BUILD.md) - Como gerar o executável
+- 📝 [**Guia de Git**](GUIA_GIT.md) - Comandos Git úteis
 
 ## 🤝 Contribuições
 

@@ -10,6 +10,7 @@ import pyautogui
 import keyboard
 import threading
 import time
+import os
 
 # Configurações de segurança
 pyautogui.FAILSAFE = True
@@ -22,6 +23,9 @@ class MacroGUI:
         self.root.title("🎮 Macro Clicker - Configurador")
         self.root.geometry("450x550")
         self.root.resizable(False, False)
+        
+        # Configurar ícone da janela
+        self.set_window_icon()
         
         # Variáveis de controle
         self.is_running = False
@@ -37,6 +41,19 @@ class MacroGUI:
         self.status_var = tk.StringVar(value="⏹ Parado")
         
         self.setup_ui()
+    
+    def set_window_icon(self):
+        """Configura o ícone da janela"""
+        try:
+            # Caminho do ícone
+            icon_path = os.path.join(os.path.dirname(__file__), "Imgs", "icon_macro_clicker.png")
+            
+            if os.path.exists(icon_path):
+                # Tkinter aceita PNG diretamente no Windows
+                self.root.iconphoto(False, tk.PhotoImage(file=icon_path))
+        except Exception as e:
+            # Se não conseguir carregar o ícone, continua sem ele
+            pass
         
     def setup_ui(self):
         # Título

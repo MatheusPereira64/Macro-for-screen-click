@@ -18,10 +18,13 @@ pip install -r requirements.txt
 **Para gerar um executável standalone:**
 
 1. Execute o script de build:
+
    ```bash
    build_exe.bat
    ```
+
    Ou:
+
    ```bash
    python build_exe.py
    ```
