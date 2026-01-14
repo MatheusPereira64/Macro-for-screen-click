@@ -1,0 +1,313 @@
+"""
+Interface Gráfica para Macro Clicker
+Autor: Assistente IA
+Descrição: GUI simples para configurar e controlar o macro de clique
+"""
+
+import tkinter as tk
+from tkinter import ttk, messagebox
+import pyautogui
+import keyboard
+import threading
+import time
+
+# Configurações de segurança
+pyautogui.FAILSAFE = True
+pyautogui.PAUSE = 0
+
+
+class MacroGUI:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("🎮 Macro Clicker - Configurador")
+        self.root.geometry("450x550")
+        self.root.resizable(False, False)
+        
+        # Variáveis de controle
+        self.is_running = False
+        self.macro_thread = None
+        self.capturing_position = False
+        
+        # Variáveis do Tkinter
+        self.x_var = tk.StringVar(value="960")
+        self.y_var = tk.StringVar(value="540")
+        self.hotkey_var = tk.StringVar(value="f1")
+        self.num_clicks_var = tk.StringVar(value="1")
+        self.click_type_var = tk.StringVar(value="left")
+        self.status_var = tk.StringVar(value="⏹ Parado")
+        
+        self.setup_ui()
+        
+    def setup_ui(self):
+        # Título
+        title_frame = tk.Frame(self.root, bg="#2c3e50", height=60)
+        title_frame.pack(fill=tk.X)
+        title_frame.pack_propagate(False)
+        
+        title_label = tk.Label(
+            title_frame,
+            text="MACRO CLICKER",
+            font=("Arial", 18, "bold"),
+            fg="white",
+            bg="#2c3e50"
+        )
+        title_label.pack(pady=15)
+        
+        # Container principal
+        main_frame = tk.Frame(self.root, padx=20, pady=20)
+        main_frame.pack(fill=tk.BOTH, expand=True)
+        
+        # Seção: Posição
+        pos_frame = tk.LabelFrame(main_frame, text="📍 Posição do Clique", padx=15, pady=10)
+        pos_frame.pack(fill=tk.X, pady=10)
+        
+        # Coordenada X
+        tk.Label(pos_frame, text="Coordenada X:").grid(row=0, column=0, sticky=tk.W, pady=5)
+        x_entry = tk.Entry(pos_frame, textvariable=self.x_var, width=15)
+        x_entry.grid(row=0, column=1, padx=5, pady=5)
+        
+        # Coordenada Y
+        tk.Label(pos_frame, text="Coordenada Y:").grid(row=1, column=0, sticky=tk.W, pady=5)
+        y_entry = tk.Entry(pos_frame, textvariable=self.y_var, width=15)
+        y_entry.grid(row=1, column=1, padx=5, pady=5)
+        
+        # Botão para capturar posição
+        capture_btn = tk.Button(
+            pos_frame,
+            text="🎯 Capturar Posição Atual",
+            command=self.start_position_capture,
+            bg="#3498db",
+            fg="white",
+            font=("Arial", 9, "bold"),
+            cursor="hand2"
+        )
+        capture_btn.grid(row=2, column=0, columnspan=2, pady=10, sticky=tk.EW)
+        
+        # Seção: Configurações
+        config_frame = tk.LabelFrame(main_frame, text="⚙️ Configurações", padx=15, pady=10)
+        config_frame.pack(fill=tk.X, pady=10)
+        
+        # Tecla de ativação
+        tk.Label(config_frame, text="Tecla de Ativação:").grid(row=0, column=0, sticky=tk.W, pady=5)
+        hotkey_entry = tk.Entry(config_frame, textvariable=self.hotkey_var, width=15)
+        hotkey_entry.grid(row=0, column=1, padx=5, pady=5)
+        tk.Label(config_frame, text="(ex: f1, f2, space)", font=("Arial", 8), fg="gray").grid(row=0, column=2, padx=5)
+        
+        # Número de cliques
+        tk.Label(config_frame, text="Número de Cliques:").grid(row=1, column=0, sticky=tk.W, pady=5)
+        clicks_entry = tk.Entry(config_frame, textvariable=self.num_clicks_var, width=15)
+        clicks_entry.grid(row=1, column=1, padx=5, pady=5)
+        
+        # Tipo de clique
+        tk.Label(config_frame, text="Tipo de Clique:").grid(row=2, column=0, sticky=tk.W, pady=5)
+        click_type_combo = ttk.Combobox(
+            config_frame,
+            textvariable=self.click_type_var,
+            values=["left", "right", "middle"],
+            state="readonly",
+            width=12
+        )
+        click_type_combo.grid(row=2, column=1, padx=5, pady=5, sticky=tk.W)
+        
+        # Seção: Controle
+        control_frame = tk.LabelFrame(main_frame, text="🎮 Controle", padx=15, pady=10)
+        control_frame.pack(fill=tk.X, pady=10)
+        
+        # Status
+        status_label = tk.Label(
+            control_frame,
+            textvariable=self.status_var,
+            font=("Arial", 10, "bold"),
+            fg="#27ae60"
+        )
+        status_label.pack(pady=5)
+        
+        # Botões
+        btn_frame = tk.Frame(control_frame)
+        btn_frame.pack(pady=10)
+        
+        self.start_btn = tk.Button(
+            btn_frame,
+            text="▶ INICIAR",
+            command=self.start_macro,
+            bg="#27ae60",
+            fg="white",
+            font=("Arial", 11, "bold"),
+            width=12,
+            cursor="hand2"
+        )
+        self.start_btn.pack(side=tk.LEFT, padx=5)
+        
+        self.stop_btn = tk.Button(
+            btn_frame,
+            text="⏹ PARAR",
+            command=self.stop_macro,
+            bg="#e74c3c",
+            fg="white",
+            font=("Arial", 11, "bold"),
+            width=12,
+            cursor="hand2",
+            state=tk.DISABLED
+        )
+        self.stop_btn.pack(side=tk.LEFT, padx=5)
+        
+        # Botão de teste
+        test_btn = tk.Button(
+            control_frame,
+            text="🧪 Testar Clique",
+            command=self.test_click,
+            bg="#f39c12",
+            fg="white",
+            font=("Arial", 9, "bold"),
+            cursor="hand2"
+        )
+        test_btn.pack(pady=5)
+        
+        # Aviso
+        warning_label = tk.Label(
+            main_frame,
+            text="⚠️ Mova o mouse para o canto superior esquerdo para parar em emergência",
+            font=("Arial", 8),
+            fg="#e74c3c",
+            wraplength=400
+        )
+        warning_label.pack(pady=10)
+        
+    def start_position_capture(self):
+        """Inicia a captura da posição do mouse"""
+        if self.capturing_position:
+            return
+            
+        self.capturing_position = True
+        messagebox.showinfo(
+            "Captura de Posição",
+            "Mova o mouse até a posição desejada e pressione ESPAÇO para capturar.\n"
+            "Pressione ESC para cancelar."
+        )
+        
+        def capture_loop():
+            try:
+                while self.capturing_position:
+                    x, y = pyautogui.position()
+                    self.root.after(0, lambda: self.x_var.set(str(x)))
+                    self.root.after(0, lambda: self.y_var.set(str(y)))
+                    
+                    if keyboard.is_pressed('space'):
+                        x, y = pyautogui.position()
+                        self.root.after(0, lambda: self.x_var.set(str(x)))
+                        self.root.after(0, lambda: self.y_var.set(str(y)))
+                        self.root.after(0, lambda: messagebox.showinfo("Sucesso", f"Posição capturada: ({x}, {y})"))
+                        self.capturing_position = False
+                        break
+                    
+                    if keyboard.is_pressed('esc'):
+                        self.root.after(0, lambda: messagebox.showinfo("Cancelado", "Captura cancelada."))
+                        self.capturing_position = False
+                        break
+                    
+                    time.sleep(0.05)
+            except:
+                self.capturing_position = False
+        
+        thread = threading.Thread(target=capture_loop, daemon=True)
+        thread.start()
+    
+    def validate_inputs(self):
+        """Valida as entradas do usuário"""
+        try:
+            x = int(self.x_var.get())
+            y = int(self.y_var.get())
+            num_clicks = int(self.num_clicks_var.get())
+            
+            if num_clicks < 1:
+                messagebox.showerror("Erro", "O número de cliques deve ser maior que 0!")
+                return False
+            
+            if x < 0 or y < 0:
+                messagebox.showerror("Erro", "As coordenadas devem ser valores positivos!")
+                return False
+            
+            return True
+        except ValueError:
+            messagebox.showerror("Erro", "Por favor, insira valores numéricos válidos!")
+            return False
+    
+    def test_click(self):
+        """Testa um clique na posição configurada"""
+        if not self.validate_inputs():
+            return
+        
+        try:
+            x = int(self.x_var.get())
+            y = int(self.y_var.get())
+            num_clicks = int(self.num_clicks_var.get())
+            click_type = self.click_type_var.get()
+            
+            pyautogui.moveTo(x, y, duration=0.3)
+            pyautogui.click(x, y, clicks=num_clicks, button=click_type)
+            
+            messagebox.showinfo("Teste", f"Clique testado em ({x}, {y})!")
+        except Exception as e:
+            messagebox.showerror("Erro", f"Erro ao testar: {str(e)}")
+    
+    def start_macro(self):
+        """Inicia o macro"""
+        if not self.validate_inputs():
+            return
+        
+        if self.is_running:
+            return
+        
+        self.is_running = True
+        self.status_var.set("▶ Rodando... Pressione a tecla configurada")
+        
+        self.start_btn.config(state=tk.DISABLED)
+        self.stop_btn.config(state=tk.NORMAL)
+        
+        # Inicia thread do macro
+        self.macro_thread = threading.Thread(target=self.macro_loop, daemon=True)
+        self.macro_thread.start()
+    
+    def stop_macro(self):
+        """Para o macro"""
+        self.is_running = False
+        self.status_var.set("⏹ Parado")
+        
+        self.start_btn.config(state=tk.NORMAL)
+        self.stop_btn.config(state=tk.DISABLED)
+    
+    def macro_loop(self):
+        """Loop principal do macro"""
+        try:
+            x = int(self.x_var.get())
+            y = int(self.y_var.get())
+            num_clicks = int(self.num_clicks_var.get())
+            click_type = self.click_type_var.get()
+            hotkey = self.hotkey_var.get().lower()
+            
+            while self.is_running:
+                try:
+                    if keyboard.is_pressed(hotkey):
+                        pyautogui.moveTo(x, y, duration=0)
+                        pyautogui.click(x, y, clicks=num_clicks, button=click_type)
+                        time.sleep(0.1)  # Delay para evitar múltiplas ativações
+                    
+                    time.sleep(0.01)
+                except Exception as e:
+                    self.root.after(0, lambda: messagebox.showerror("Erro", f"Erro no macro: {str(e)}"))
+                    break
+        except Exception as e:
+            self.root.after(0, lambda: messagebox.showerror("Erro", f"Erro ao iniciar macro: {str(e)}"))
+        finally:
+            if self.is_running:
+                self.root.after(0, self.stop_macro)
+
+
+def main():
+    root = tk.Tk()
+    app = MacroGUI(root)
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    main()
