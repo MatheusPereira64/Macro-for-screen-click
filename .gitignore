@@ -146,3 +146,7 @@ dist/
 *.exe
 *.app
 *.dmg
+
+# Exceção: Permitir executável na pasta releases/
+!releases/
+!releases/*.exe
