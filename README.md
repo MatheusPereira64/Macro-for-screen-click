@@ -1,9 +1,8 @@
-# 🎮 Macro Script for Character Selection
+# 🎮 Macro Script for Selection
 
 Script de automação para cliques rápidos em posições específicas da tela, ideal para seleção rápida de personagens em jogos ou automação de tarefas repetitivas.
 
 ## 📦 Instalação
-
 
 ### Método Rápido - Executável (.exe) ⭐ RECOMENDADO
 
@@ -55,12 +54,16 @@ python macro_gui.py
 Ou use o arquivo `iniciar.bat` (duplo clique no Windows).
 
 **Recursos da GUI:**
+
 - ✅ Captura de posição do mouse em tempo real
-- ✅ Configuração de tecla de ativação
+- ✅ Configuração de tecla de ativação (padrão: F6)
 - ✅ Ajuste do número de cliques
 - ✅ Seleção do tipo de clique (esquerdo/direito/meio)
 - ✅ Botão de teste para verificar antes de usar
 - ✅ Controles de iniciar/parar intuitivos
+- ✅ **Sistema de atualização automática** - Verifica novas versões no GitHub
+- ✅ **Variação aleatória** - Evita detecção com cliques em posições e timing variados
+- ✅ **Opção de desinstalação** - Remove arquivos e atalhos do sistema
 
 ### 📝 Método 3: Script de Linha de Comando
 
@@ -82,22 +85,54 @@ python macro_clicker.py
 - Para jogos, você pode precisar executar como **Administrador**
 - Use o botão "Testar Clique" na GUI antes de iniciar o macro
 - A GUI permite capturar a posição do mouse sem precisar anotar coordenadas manualmente
+- **Tecla padrão**: F6 (pode ser alterada nas configurações)
+- O sistema verifica atualizações automaticamente ao iniciar
+- Use o botão "🔄 Verificar Atualizações" para verificar manualmente
+
+## ✨ Novas Funcionalidades
+
+### 🔄 Sistema de Atualização Automática
+
+- Verifica automaticamente novas versões no GitHub ao iniciar
+- Notifica quando há atualização disponível
+- Abre o navegador automaticamente para download
+- Botão manual para verificar atualizações a qualquer momento
+
+### 🎲 Variação Aleatória Anti-Detecção
+
+- **Variação de posição**: ±3 pixels em X e Y para cada clique
+- **Variação de timing**: Delay aleatório entre 0.04s e 0.12s entre cliques
+- Torna o padrão de cliques menos detectável por sistemas anti-bot
+- Mantém precisão enquanto evita detecção
+
+### 🗑️ Desinstalação
+
+- Botão de desinstalação na interface
+- Remove atalhos da área de trabalho
+- Limpa arquivos de configuração
+- Instruções claras para remoção completa
 
 ## 📁 Estrutura do Projeto
 
-```
+```text
 Macro Script for character selection/
 ├── releases/
 │   └── MacroClicker.exe      # Executável pronto para download ⭐
 ├── auto_clicker/
-│   ├── macro_gui.py          # Interface gráfica
+│   ├── macro_gui.py          # Interface gráfica com atualização automática
 │   ├── macro_clicker.py      # Script de linha de comando
 │   ├── get_mouse_position.py # Utilitário para capturar coordenadas
+│   ├── VERSION.txt           # Arquivo de controle de versão
 │   ├── requirements.txt      # Dependências Python
 │   ├── build_exe.py          # Script para gerar executável
 │   ├── build_exe.bat         # Atalho para gerar executável (Windows)
 │   ├── MacroClicker.spec     # Configuração do PyInstaller
 │   ├── iniciar.bat           # Atalho para iniciar a GUI (Windows)
+│   ├── criar_atalho_desktop.py # Script para criar atalho
+│   ├── criar_atalho_desktop.bat # Atalho para criar atalho
+│   ├── Imgs/
+│   │   ├── icon_macro_clicker.png # Ícone PNG
+│   │   └── icon_macro_clicker.ico # Ícone ICO (gerado automaticamente)
 │   └── README.md             # Documentação detalhada
 ├── GUIA_INSTALACAO.md        # Guia completo de instalação
 └── README.md                 # Este arquivo
@@ -105,16 +140,19 @@ Macro Script for character selection/
 
 ## 🔧 Requisitos
 
-### Para usar o executável (.exe):
+### Para usar o executável (.exe)
+
 - ✅ **Nenhum requisito!** Apenas Windows 7 ou superior
 - ✅ Não precisa instalar Python
 
-### Para executar o código fonte:
+### Para executar o código fonte
+
 - Python 3.7 ou superior
 - Windows, Linux ou macOS
 - Bibliotecas: `pyautogui`, `keyboard` (instaladas via `pip install -r requirements.txt`)
 
-### Para gerar o executável:
+### Para gerar o executável
+
 - Python 3.7 ou superior
 - PyInstaller (instalado automaticamente pelo `build_exe.bat`)
 
