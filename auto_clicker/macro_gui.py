@@ -17,6 +17,9 @@ import urllib.request
 import urllib.error
 import json
 import webbrowser
+import shutil
+import tempfile
+from pathlib import Path
 
 # Configurações de segurança
 pyautogui.FAILSAFE = True
@@ -250,60 +253,78 @@ class MacroGUI:
         self.check_for_updates(show_no_update=True)
     
     def check_for_updates(self, show_no_update=False):
-        """Verifica se há atualizações disponíveis no GitHub"""
+        """Verifica se há atualizações disponíveis no GitHub (branch main)"""
         def check_thread():
             try:
-                # URL da API do GitHub para obter a última release
-                api_url = "https://api.github.com/repos/MatheusPereira64/Auto-macro-for-screen-position/releases/latest"
+                # URL da API do GitHub para obter informações da branch main
+                repo = "MatheusPereira64/Auto-macro-for-screen-position"
+                branch = "main"
                 
-                req = urllib.request.Request(api_url)
-                req.add_header('User-Agent', 'MacroClicker-Updater/1.0')
-                req.add_header('Accept', 'application/vnd.github.v3+json')
+                # Primeiro, busca o último commit da branch main
+                commits_url = f"https://api.github.com/repos/{repo}/commits/{branch}"
+                req_commits = urllib.request.Request(commits_url)
+                req_commits.add_header('User-Agent', 'MacroClicker-Updater/1.0')
+                req_commits.add_header('Accept', 'application/vnd.github.v3+json')
                 
-                # Aumenta timeout e adiciona contexto SSL
+                # Busca o VERSION.txt da branch main para comparar
+                version_url = f"https://raw.githubusercontent.com/{repo}/{branch}/auto_clicker/VERSION.txt"
+                req_version = urllib.request.Request(version_url)
+                req_version.add_header('User-Agent', 'MacroClicker-Updater/1.0')
+                
                 import ssl
                 context = ssl.create_default_context()
                 
-                with urllib.request.urlopen(req, timeout=10, context=context) as response:
+                # Busca a versão mais recente da branch main
+                with urllib.request.urlopen(req_version, timeout=10, context=context) as response:
                     if response.status != 200:
-                        raise Exception(f"Erro HTTP {response.status}")
+                        raise Exception(f"Erro HTTP {response.status} ao buscar versão")
                     
-                    data = json.loads(response.read().decode('utf-8'))
+                    latest_version = response.read().decode('utf-8').strip()
+                
+                # Busca informações do último commit
+                with urllib.request.urlopen(req_commits, timeout=10, context=context) as response:
+                    if response.status != 200:
+                        raise Exception(f"Erro HTTP {response.status} ao buscar commits")
                     
-                    latest_version = data.get('tag_name', '').lstrip('v')
-                    download_url = None
+                    commit_data = json.loads(response.read().decode('utf-8'))
+                    commit_sha = commit_data.get('sha', '')[:7]  # Primeiros 7 caracteres
+                    commit_date = commit_data.get('commit', {}).get('author', {}).get('date', '')
+                
+                # URL direta para download do executável da branch main
+                download_url = f"https://github.com/{repo}/raw/{branch}/executables/MacroClicker.exe"
+                
+                # URL da página do repositório para mais informações
+                repo_url = f"https://github.com/{repo}"
+                
+                # Compara versões
+                if self.compare_versions(self.current_version, latest_version) < 0:
+                    # Há atualização disponível
+                    update_message = (
+                        f"Versão disponível: {latest_version}\n"
+                        f"Versão atual: {self.current_version}\n\n"
+                        f"Último commit: {commit_sha}\n"
+                        f"Data: {commit_date[:10] if commit_date else 'N/A'}\n\n"
+                        f"Deseja baixar a atualização?"
+                    )
                     
-                    # Procura o arquivo .exe nos assets
-                    for asset in data.get('assets', []):
-                        if asset['name'].endswith('.exe'):
-                            download_url = asset['browser_download_url']
-                            break
-                    
-                    # Se não encontrar .exe, usa o download da release
-                    if not download_url:
-                        download_url = data.get('html_url', '')
-                    
-                    # Compara versões
-                    if self.compare_versions(self.current_version, latest_version) < 0:
-                        # Há atualização disponível
-                        self.root.after(0, lambda: self.show_update_available(
-                            latest_version, 
-                            download_url,
-                            data.get('body', 'Nenhuma descrição disponível.')
-                        ))
-                    elif show_no_update:
-                        self.root.after(0, lambda: messagebox.showinfo(
-                            "Atualizações",
-                            f"Você está usando a versão mais recente!\n\nVersão atual: {self.current_version}"
-                        ))
+                    self.root.after(0, lambda: self.show_update_available(
+                        latest_version,
+                        download_url,
+                        update_message
+                    ))
+                elif show_no_update:
+                    self.root.after(0, lambda: messagebox.showinfo(
+                        "Atualizações",
+                        f"Você está usando a versão mais recente!\n\nVersão atual: {self.current_version}\n\nÚltimo commit: {commit_sha}"
+                    ))
                         
             except urllib.error.HTTPError as e:
                 if show_no_update:
                     if e.code == 404:
-                        # Se não há releases, significa que está na versão mais atual
+                        # Arquivo não encontrado - pode ser que ainda não exista na branch main
                         self.root.after(0, lambda: messagebox.showinfo(
                             "Atualizações",
-                            f"Você está usando a versão mais recente!\n\nVersão atual: {self.current_version}\n\nNenhuma release adicional encontrada no repositório."
+                            f"Você está usando a versão mais recente!\n\nVersão atual: {self.current_version}"
                         ))
                     else:
                         error_msg = f"Erro HTTP {e.code} ao verificar atualizações.\nTente novamente mais tarde."
@@ -342,21 +363,168 @@ class MacroGUI:
     
     def show_update_available(self, new_version, download_url, release_notes):
         """Mostra diálogo de atualização disponível"""
-        msg = f"Uma nova versão está disponível!\n\n"
-        msg += f"Versão atual: {self.current_version}\n"
-        msg += f"Nova versão: {new_version}\n\n"
-        msg += "Deseja baixar a atualização?"
+        msg = f"🆕 Uma nova versão está disponível!\n\n"
+        msg += release_notes
+        msg += "\n\nDeseja atualizar automaticamente?"
         
         resultado = messagebox.askyesno("Atualização Disponível", msg)
         
         if resultado:
-            # Abre o navegador para download
-            webbrowser.open(download_url)
-            messagebox.showinfo(
-                "Download",
-                "O navegador foi aberto para download.\n\n"
-                "Após baixar, substitua o arquivo MacroClicker.exe antigo pelo novo."
-            )
+            self.download_and_update(download_url, new_version)
+    
+    def download_and_update(self, download_url, new_version):
+        """Baixa e instala a atualização automaticamente"""
+        def download_thread():
+            try:
+                # Mostra progresso
+                progress_window = tk.Toplevel(self.root)
+                progress_window.title("Atualizando...")
+                progress_window.geometry("400x150")
+                progress_window.transient(self.root)
+                progress_window.grab_set()
+                
+                # Centraliza a janela
+                progress_window.update_idletasks()
+                x = (progress_window.winfo_screenwidth() // 2) - (400 // 2)
+                y = (progress_window.winfo_screenheight() // 2) - (150 // 2)
+                progress_window.geometry(f"400x150+{x}+{y}")
+                
+                status_label = tk.Label(
+                    progress_window,
+                    text="Baixando atualização...",
+                    font=("Arial", 10)
+                )
+                status_label.pack(pady=20)
+                
+                progress_bar = ttk.Progressbar(
+                    progress_window,
+                    mode='indeterminate',
+                    length=300
+                )
+                progress_bar.pack(pady=10)
+                progress_bar.start()
+                
+                # Atualiza status
+                def update_status(text):
+                    status_label.config(text=text)
+                    progress_window.update()
+                
+                update_status("Conectando ao servidor...")
+                
+                # Baixa o arquivo
+                import ssl
+                context = ssl.create_default_context()
+                req = urllib.request.Request(download_url)
+                req.add_header('User-Agent', 'MacroClicker-Updater/1.0')
+                
+                with urllib.request.urlopen(req, timeout=30, context=context) as response:
+                    if response.status != 200:
+                        raise Exception(f"Erro HTTP {response.status}")
+                    
+                    update_status("Baixando arquivo...")
+                    
+                    # Salva em arquivo temporário
+                    temp_dir = tempfile.gettempdir()
+                    temp_file = os.path.join(temp_dir, f"MacroClicker_{new_version}_update.exe")
+                    
+                    total_size = int(response.headers.get('Content-Length', 0))
+                    downloaded = 0
+                    
+                    with open(temp_file, 'wb') as f:
+                        while True:
+                            chunk = response.read(8192)
+                            if not chunk:
+                                break
+                            f.write(chunk)
+                            downloaded += len(chunk)
+                            
+                            if total_size > 0:
+                                percent = (downloaded / total_size) * 100
+                                update_status(f"Baixando... {percent:.1f}%")
+                    
+                    update_status("Instalando atualização...")
+                    
+                    # Encontra o executável atual
+                    if getattr(sys, 'frozen', False):
+                        # Executando como .exe
+                        current_exe = sys.executable
+                        exe_dir = os.path.dirname(current_exe)
+                        backup_exe = os.path.join(exe_dir, f"MacroClicker_backup_{self.current_version}.exe")
+                        new_exe = current_exe
+                    else:
+                        # Executando como script Python
+                        script_dir = os.path.dirname(os.path.abspath(__file__))
+                        project_root = os.path.dirname(script_dir)
+                        new_exe = os.path.join(project_root, "executables", "MacroClicker.exe")
+                        backup_exe = os.path.join(project_root, "executables", f"MacroClicker_backup_{self.current_version}.exe")
+                    
+                    # Cria backup do executável atual (se existir)
+                    if os.path.exists(new_exe):
+                        try:
+                            shutil.copy2(new_exe, backup_exe)
+                            update_status("Backup criado...")
+                        except:
+                            pass  # Se não conseguir fazer backup, continua
+                    
+                    # Substitui o executável
+                    shutil.copy2(temp_file, new_exe)
+                    
+                    # Remove arquivo temporário
+                    try:
+                        os.remove(temp_file)
+                    except:
+                        pass
+                    
+                    progress_bar.stop()
+                    progress_window.destroy()
+                    
+                    # Mostra sucesso
+                    restart = messagebox.askyesno(
+                        "Atualização Concluída!",
+                        f"✅ Atualização instalada com sucesso!\n\n"
+                        f"Versão {new_version} instalada.\n\n"
+                        f"Deseja reiniciar o aplicativo agora?"
+                    )
+                    
+                    if restart:
+                        # Reinicia o aplicativo
+                        if getattr(sys, 'frozen', False):
+                            # Se for .exe, executa o novo executável
+                            os.startfile(new_exe)
+                        else:
+                            # Se for script, executa novamente
+                            os.execv(sys.executable, [sys.executable] + sys.argv)
+                        self.root.quit()
+                    else:
+                        messagebox.showinfo(
+                            "Atualização Concluída",
+                            "A atualização foi instalada.\n\n"
+                            "Reinicie o aplicativo manualmente para usar a nova versão."
+                        )
+                        
+            except urllib.error.URLError as e:
+                if 'progress_window' in locals():
+                    progress_window.destroy()
+                messagebox.showerror(
+                    "Erro no Download",
+                    f"Não foi possível baixar a atualização.\n\n"
+                    f"Erro: {str(e)}\n\n"
+                    f"Verifique sua conexão com a internet e tente novamente."
+                )
+            except Exception as e:
+                if 'progress_window' in locals():
+                    progress_window.destroy()
+                messagebox.showerror(
+                    "Erro na Atualização",
+                    f"Ocorreu um erro ao instalar a atualização:\n\n"
+                    f"{str(e)}\n\n"
+                    f"Tipo: {type(e).__name__}\n\n"
+                    f"Você pode tentar baixar manualmente do repositório."
+                )
+        
+        # Inicia download em thread separada
+        thread = threading.Thread(target=download_thread, daemon=False)
+        thread.start()
         
     def start_position_capture(self):
         """Inicia a captura da posição do mouse"""

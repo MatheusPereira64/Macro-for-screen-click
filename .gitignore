@@ -150,3 +150,7 @@ dist/
 # Exceção: Permitir executável na pasta executables/
 !executables/
 !executables/*.exe
+
+# Scripts de desenvolvimento (não devem ser commitados por segurança)
+auto_clicker/publicar_atualizacao.bat
+auto_clicker/publicar_atualizacao.py
