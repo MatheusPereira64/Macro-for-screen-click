@@ -13,6 +13,10 @@ import time
 import os
 import sys
 import random
+import urllib.request
+import urllib.error
+import json
+import webbrowser
 
 # Configurações de segurança
 pyautogui.FAILSAFE = True
@@ -37,12 +41,29 @@ class MacroGUI:
         # Variáveis do Tkinter
         self.x_var = tk.StringVar(value="960")
         self.y_var = tk.StringVar(value="540")
-        self.hotkey_var = tk.StringVar(value="f1")
+        self.hotkey_var = tk.StringVar(value="f6")
         self.num_clicks_var = tk.StringVar(value="1")
         self.click_type_var = tk.StringVar(value="left")
         self.status_var = tk.StringVar(value="⏹ Parado")
         
+        # Versão atual
+        self.current_version = self.get_current_version()
+        
         self.setup_ui()
+        
+        # Verifica atualizações em background após 2 segundos
+        self.root.after(2000, self.check_for_updates)
+    
+    def get_current_version(self):
+        """Obtém a versão atual do aplicativo"""
+        try:
+            version_file = os.path.join(os.path.dirname(__file__), "VERSION.txt")
+            if os.path.exists(version_file):
+                with open(version_file, 'r', encoding='utf-8') as f:
+                    return f.read().strip()
+            return "1.0.0"  # Versão padrão
+        except:
+            return "1.0.0"
     
     def set_window_icon(self):
         """Configura o ícone da janela"""
@@ -110,7 +131,7 @@ class MacroGUI:
         tk.Label(config_frame, text="Tecla de Ativação:").grid(row=0, column=0, sticky=tk.W, pady=5)
         hotkey_entry = tk.Entry(config_frame, textvariable=self.hotkey_var, width=15)
         hotkey_entry.grid(row=0, column=1, padx=5, pady=5)
-        tk.Label(config_frame, text="(ex: f1, f2, space)", font=("Arial", 8), fg="gray").grid(row=0, column=2, padx=5)
+        tk.Label(config_frame, text="(ex: f6, f1, space)", font=("Arial", 8), fg="gray").grid(row=0, column=2, padx=5)
         
         # Número de cliques
         tk.Label(config_frame, text="Número de Cliques:").grid(row=1, column=0, sticky=tk.W, pady=5)
@@ -207,6 +228,117 @@ class MacroGUI:
             width=15
         )
         desinstall_btn.pack(side=tk.RIGHT, padx=5)
+        
+        # Botão de verificar atualizações
+        update_btn = tk.Button(
+            help_frame,
+            text="🔄 Verificar Atualizações",
+            command=self.check_for_updates_manual,
+            bg="#3498db",
+            fg="white",
+            font=("Arial", 8),
+            cursor="hand2",
+            width=18
+        )
+        update_btn.pack(side=tk.LEFT, padx=5)
+        
+    def check_for_updates_manual(self):
+        """Verifica atualizações manualmente (chamado pelo botão)"""
+        self.check_for_updates(show_no_update=True)
+    
+    def check_for_updates(self, show_no_update=False):
+        """Verifica se há atualizações disponíveis no GitHub"""
+        def check_thread():
+            try:
+                # URL da API do GitHub para obter a última release
+                api_url = "https://api.github.com/repos/MatheusPereira64/Auto-macro-for-screen-position/releases/latest"
+                
+                req = urllib.request.Request(api_url)
+                req.add_header('User-Agent', 'MacroClicker-Updater')
+                
+                with urllib.request.urlopen(req, timeout=5) as response:
+                    data = json.loads(response.read().decode())
+                    
+                    latest_version = data.get('tag_name', '').lstrip('v')
+                    download_url = None
+                    
+                    # Procura o arquivo .exe nos assets
+                    for asset in data.get('assets', []):
+                        if asset['name'].endswith('.exe'):
+                            download_url = asset['browser_download_url']
+                            break
+                    
+                    # Se não encontrar .exe, usa o download da release
+                    if not download_url:
+                        download_url = data.get('html_url', '')
+                    
+                    # Compara versões
+                    if self.compare_versions(self.current_version, latest_version) < 0:
+                        # Há atualização disponível
+                        self.root.after(0, lambda: self.show_update_available(
+                            latest_version, 
+                            download_url,
+                            data.get('body', 'Nenhuma descrição disponível.')
+                        ))
+                    elif show_no_update:
+                        self.root.after(0, lambda: messagebox.showinfo(
+                            "Atualizações",
+                            f"Você está usando a versão mais recente!\n\nVersão atual: {self.current_version}"
+                        ))
+                        
+            except urllib.error.URLError:
+                if show_no_update:
+                    self.root.after(0, lambda: messagebox.showerror(
+                        "Erro",
+                        "Não foi possível verificar atualizações.\nVerifique sua conexão com a internet."
+                    ))
+            except Exception as e:
+                if show_no_update:
+                    self.root.after(0, lambda: messagebox.showerror(
+                        "Erro",
+                        f"Erro ao verificar atualizações:\n{str(e)}"
+                    ))
+        
+        thread = threading.Thread(target=check_thread, daemon=True)
+        thread.start()
+    
+    def compare_versions(self, v1, v2):
+        """Compara duas versões (retorna -1 se v1 < v2, 0 se iguais, 1 se v1 > v2)"""
+        try:
+            v1_parts = [int(x) for x in v1.split('.')]
+            v2_parts = [int(x) for x in v2.split('.')]
+            
+            # Preenche com zeros se necessário
+            max_len = max(len(v1_parts), len(v2_parts))
+            v1_parts += [0] * (max_len - len(v1_parts))
+            v2_parts += [0] * (max_len - len(v2_parts))
+            
+            for i in range(max_len):
+                if v1_parts[i] < v2_parts[i]:
+                    return -1
+                elif v1_parts[i] > v2_parts[i]:
+                    return 1
+            return 0
+        except:
+            return 0
+    
+    def show_update_available(self, new_version, download_url, release_notes):
+        """Mostra diálogo de atualização disponível"""
+        msg = f"Uma nova versão está disponível!\n\n"
+        msg += f"Versão atual: {self.current_version}\n"
+        msg += f"Nova versão: {new_version}\n\n"
+        msg += "Deseja baixar a atualização?"
+        
+        resultado = messagebox.askyesno("Atualização Disponível", msg)
+        
+        if resultado:
+            # Abre o navegador para download
+            webbrowser.open(download_url)
+            messagebox.showinfo(
+                "Download",
+                "O navegador foi aberto para download.\n\n"
+                "Após baixar, substitua o arquivo MacroClicker.exe antigo pelo novo."
+            )
         
     def start_position_capture(self):
         """Inicia a captura da posição do mouse"""

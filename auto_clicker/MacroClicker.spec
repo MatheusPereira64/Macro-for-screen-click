@@ -9,6 +9,7 @@ a = Analysis(
     datas=[
         ('README.md', '.'),
         ('Imgs/icon_macro_clicker.png', 'Imgs'),
+        ('VERSION.txt', '.'),
     ],
     hiddenimports=[
         'keyboard',
