@@ -27,7 +27,7 @@ class MacroGUI:
     def __init__(self, root):
         self.root = root
         self.root.title("🎮 Macro Clicker - Configurador")
-        self.root.geometry("450x620")
+        self.root.geometry("450x650")
         self.root.resizable(False, False)
         
         # Configurar ícone da janela
@@ -92,6 +92,38 @@ class MacroGUI:
             bg="#2c3e50"
         )
         title_label.pack(pady=15)
+        
+        # Barra de ações (Atualização e Desinstalar) - Logo após o header
+        actions_frame = tk.Frame(self.root, bg="#ecf0f1", padx=10, pady=8)
+        actions_frame.pack(fill=tk.X)
+        
+        # Botão de verificar atualizações
+        update_btn = tk.Button(
+            actions_frame,
+            text="🔄 Verificar Atualizações",
+            command=self.check_for_updates_manual,
+            bg="#3498db",
+            fg="white",
+            font=("Arial", 9, "bold"),
+            cursor="hand2",
+            width=18,
+            height=1
+        )
+        update_btn.pack(side=tk.LEFT, padx=5)
+        
+        # Botão de desinstalar
+        desinstall_btn = tk.Button(
+            actions_frame,
+            text="🗑️ Desinstalar",
+            command=self.uninstall_app,
+            bg="#95a5a6",
+            fg="white",
+            font=("Arial", 9, "bold"),
+            cursor="hand2",
+            width=15,
+            height=1
+        )
+        desinstall_btn.pack(side=tk.RIGHT, padx=5)
         
         # Container principal
         main_frame = tk.Frame(self.root, padx=20, pady=20)
@@ -213,38 +245,6 @@ class MacroGUI:
         )
         warning_label.pack(pady=10)
         
-        # Menu de ajuda/desinstalação
-        help_frame = tk.Frame(main_frame)
-        help_frame.pack(pady=15, fill=tk.X, padx=10)
-        
-        # Botão de verificar atualizações (esquerda)
-        update_btn = tk.Button(
-            help_frame,
-            text="🔄 Verificar Atualizações",
-            command=self.check_for_updates_manual,
-            bg="#3498db",
-            fg="white",
-            font=("Arial", 9, "bold"),
-            cursor="hand2",
-            width=20,
-            height=2
-        )
-        update_btn.pack(side=tk.LEFT, padx=5, fill=tk.X, expand=True)
-        
-        # Botão de desinstalar (direita)
-        desinstall_btn = tk.Button(
-            help_frame,
-            text="🗑️ Desinstalar",
-            command=self.uninstall_app,
-            bg="#95a5a6",
-            fg="white",
-            font=("Arial", 9, "bold"),
-            cursor="hand2",
-            width=20,
-            height=2
-        )
-        desinstall_btn.pack(side=tk.RIGHT, padx=5, fill=tk.X, expand=True)
-        
     def check_for_updates_manual(self):
         """Verifica atualizações manualmente (chamado pelo botão)"""
         self.check_for_updates(show_no_update=True)
@@ -257,10 +257,18 @@ class MacroGUI:
                 api_url = "https://api.github.com/repos/MatheusPereira64/Auto-macro-for-screen-position/releases/latest"
                 
                 req = urllib.request.Request(api_url)
-                req.add_header('User-Agent', 'MacroClicker-Updater')
+                req.add_header('User-Agent', 'MacroClicker-Updater/1.0')
+                req.add_header('Accept', 'application/vnd.github.v3+json')
                 
-                with urllib.request.urlopen(req, timeout=5) as response:
-                    data = json.loads(response.read().decode())
+                # Aumenta timeout e adiciona contexto SSL
+                import ssl
+                context = ssl.create_default_context()
+                
+                with urllib.request.urlopen(req, timeout=10, context=context) as response:
+                    if response.status != 200:
+                        raise Exception(f"Erro HTTP {response.status}")
+                    
+                    data = json.loads(response.read().decode('utf-8'))
                     
                     latest_version = data.get('tag_name', '').lstrip('v')
                     download_url = None
@@ -289,18 +297,25 @@ class MacroGUI:
                             f"Você está usando a versão mais recente!\n\nVersão atual: {self.current_version}"
                         ))
                         
-            except urllib.error.URLError:
+            except urllib.error.HTTPError as e:
                 if show_no_update:
-                    self.root.after(0, lambda: messagebox.showerror(
-                        "Erro",
-                        "Não foi possível verificar atualizações.\nVerifique sua conexão com a internet."
-                    ))
+                    if e.code == 404:
+                        # Se não há releases, significa que está na versão mais atual
+                        self.root.after(0, lambda: messagebox.showinfo(
+                            "Atualizações",
+                            f"Você está usando a versão mais recente!\n\nVersão atual: {self.current_version}\n\nNenhuma release adicional encontrada no repositório."
+                        ))
+                    else:
+                        error_msg = f"Erro HTTP {e.code} ao verificar atualizações.\nTente novamente mais tarde."
+                        self.root.after(0, lambda: messagebox.showerror("Erro", error_msg))
+            except urllib.error.URLError as e:
+                if show_no_update:
+                    error_msg = f"Não foi possível verificar atualizações.\n\nErro: {str(e)}\n\nVerifique sua conexão com a internet."
+                    self.root.after(0, lambda: messagebox.showerror("Erro", error_msg))
             except Exception as e:
                 if show_no_update:
-                    self.root.after(0, lambda: messagebox.showerror(
-                        "Erro",
-                        f"Erro ao verificar atualizações:\n{str(e)}"
-                    ))
+                    error_msg = f"Erro ao verificar atualizações:\n{str(e)}\n\nTipo: {type(e).__name__}"
+                    self.root.after(0, lambda: messagebox.showerror("Erro", error_msg))
         
         thread = threading.Thread(target=check_thread, daemon=True)
         thread.start()
