@@ -6,7 +6,7 @@ Script de automação para cliques rápidos em posições específicas da tela, 
 
 ### Método Rápido - Executável (.exe) ⭐ RECOMENDADO
 
-1. Execute o `MacroClicker.exe` da pasta [`releases/`](releases/) do repositório
+1. Execute o `MacroClicker.exe` da pasta [`executables/`](executables/) do repositório
    - Ou da seção [Releases do GitHub](https://github.com/MatheusPereira64/Auto-macro-for-screen-position/releases)
 2. Execute o arquivo (duplo clique)
 3. Pronto! Não precisa instalar nada
@@ -28,7 +28,7 @@ python macro_gui.py
 
 **Para usuários que não querem instalar Python:**
 
-1. Baixe o arquivo `MacroClicker.exe` da pasta [`releases/`](releases/) deste repositório
+1. Baixe o arquivo `MacroClicker.exe` da pasta [`executables/`](executables/) deste repositório
    - Ou da seção [Releases do GitHub](https://github.com/MatheusPereira64/Auto-macro-for-screen-position/releases)
 2. Execute o arquivo `.exe` (duplo clique)
 3. Pronto! Não precisa instalar nada
@@ -40,7 +40,7 @@ cd auto_clicker
 build_exe.bat
 ```
 
-O executável será gerado automaticamente em `releases/MacroClicker.exe` e também em `auto_clicker/dist/MacroClicker.exe`
+O executável será gerado automaticamente em `executables/MacroClicker.exe` e também em `auto_clicker/dist/MacroClicker.exe`
 
 ### 🖥️ Método 2: Interface Gráfica (Python)
 
@@ -116,7 +116,7 @@ python macro_clicker.py
 
 ```text
 Macro Script for character selection/
-├── releases/
+├── executables/
 │   └── MacroClicker.exe      # Executável pronto para download ⭐
 ├── auto_clicker/
 │   ├── macro_gui.py          # Interface gráfica com atualização automática

@@ -138,24 +138,24 @@ def main():
     exe_path = os.path.join(current_dir, "dist", "MacroClicker.exe")
     print(f"📁 Localização: {exe_path}")
     
-    # Copia para a pasta releases na raiz do projeto
+    # Copia para a pasta executables na raiz do projeto
     try:
         # current_dir está em auto_clicker, então volta dois níveis para a raiz
         project_root = os.path.dirname(current_dir)
-        releases_dir = os.path.join(project_root, "releases")
-        releases_path = os.path.join(releases_dir, "MacroClicker.exe")
+        executables_dir = os.path.join(project_root, "executables")
+        executables_path = os.path.join(executables_dir, "MacroClicker.exe")
         
-        # Cria pasta releases se não existir
-        if not os.path.exists(releases_dir):
-            os.makedirs(releases_dir)
+        # Cria pasta executables se não existir
+        if not os.path.exists(executables_dir):
+            os.makedirs(executables_dir)
         
         # Copia o executável
         import shutil
-        shutil.copy2(exe_path, releases_path)
-        print(f"📦 Copiado para: {releases_path}")
+        shutil.copy2(exe_path, executables_path)
+        print(f"📦 Copiado para: {executables_path}")
         print("   (Disponível para download no repositório)")
     except Exception as e:
-        print(f"⚠️ Não foi possível copiar para releases/: {e}")
+        print(f"⚠️ Não foi possível copiar para executables/: {e}")
     
     print()
     print("💡 Você pode copiar o arquivo .exe para qualquer lugar")

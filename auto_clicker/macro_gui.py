@@ -27,7 +27,7 @@ class MacroGUI:
     def __init__(self, root):
         self.root = root
         self.root.title("🎮 Macro Clicker - Configurador")
-        self.root.geometry("450x600")
+        self.root.geometry("450x620")
         self.root.resizable(False, False)
         
         # Configurar ícone da janela
@@ -215,8 +215,23 @@ class MacroGUI:
         
         # Menu de ajuda/desinstalação
         help_frame = tk.Frame(main_frame)
-        help_frame.pack(pady=10, fill=tk.X)
+        help_frame.pack(pady=15, fill=tk.X, padx=10)
         
+        # Botão de verificar atualizações (esquerda)
+        update_btn = tk.Button(
+            help_frame,
+            text="🔄 Verificar Atualizações",
+            command=self.check_for_updates_manual,
+            bg="#3498db",
+            fg="white",
+            font=("Arial", 9, "bold"),
+            cursor="hand2",
+            width=20,
+            height=2
+        )
+        update_btn.pack(side=tk.LEFT, padx=5, fill=tk.X, expand=True)
+        
+        # Botão de desinstalar (direita)
         desinstall_btn = tk.Button(
             help_frame,
             text="🗑️ Desinstalar",
@@ -225,22 +240,10 @@ class MacroGUI:
             fg="white",
             font=("Arial", 9, "bold"),
             cursor="hand2",
-            width=15
+            width=20,
+            height=2
         )
-        desinstall_btn.pack(side=tk.RIGHT, padx=5)
-        
-        # Botão de verificar atualizações
-        update_btn = tk.Button(
-            help_frame,
-            text="🔄 Verificar Atualizações",
-            command=self.check_for_updates_manual,
-            bg="#3498db",
-            fg="white",
-            font=("Arial", 8),
-            cursor="hand2",
-            width=18
-        )
-        update_btn.pack(side=tk.LEFT, padx=5)
+        desinstall_btn.pack(side=tk.RIGHT, padx=5, fill=tk.X, expand=True)
         
     def check_for_updates_manual(self):
         """Verifica atualizações manualmente (chamado pelo botão)"""

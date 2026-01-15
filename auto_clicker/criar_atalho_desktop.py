@@ -20,10 +20,10 @@ def criar_atalho_desktop():
     script_dir = Path(__file__).parent.absolute()
     exe_path = script_dir / "dist" / "MacroClicker.exe"
     
-    # Se não encontrar em dist/, tenta na pasta releases/
+    # Se não encontrar em dist/, tenta na pasta executables/
     if not exe_path.exists():
         project_root = script_dir.parent
-        exe_path = project_root / "releases" / "MacroClicker.exe"
+        exe_path = project_root / "executables" / "MacroClicker.exe"
     
     if not exe_path.exists():
         print("❌ Executável não encontrado!")
