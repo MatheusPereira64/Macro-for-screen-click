@@ -12,6 +12,7 @@ import threading
 import time
 import os
 import sys
+import random
 
 # Configurações de segurança
 pyautogui.FAILSAFE = True
@@ -22,7 +23,7 @@ class MacroGUI:
     def __init__(self, root):
         self.root = root
         self.root.title("🎮 Macro Clicker - Configurador")
-        self.root.geometry("450x550")
+        self.root.geometry("450x600")
         self.root.resizable(False, False)
         
         # Configurar ícone da janela
@@ -193,7 +194,7 @@ class MacroGUI:
         
         # Menu de ajuda/desinstalação
         help_frame = tk.Frame(main_frame)
-        help_frame.pack(pady=5, fill=tk.X)
+        help_frame.pack(pady=10, fill=tk.X)
         
         desinstall_btn = tk.Button(
             help_frame,
@@ -201,8 +202,9 @@ class MacroGUI:
             command=self.uninstall_app,
             bg="#95a5a6",
             fg="white",
-            font=("Arial", 8),
-            cursor="hand2"
+            font=("Arial", 9, "bold"),
+            cursor="hand2",
+            width=15
         )
         desinstall_btn.pack(side=tk.RIGHT, padx=5)
         
@@ -276,10 +278,16 @@ class MacroGUI:
             num_clicks = int(self.num_clicks_var.get())
             click_type = self.click_type_var.get()
             
-            pyautogui.moveTo(x, y, duration=0.3)
-            pyautogui.click(x, y, clicks=num_clicks, button=click_type)
+            # Adiciona variação aleatória para o teste também
+            offset_x = random.randint(-3, 3)
+            offset_y = random.randint(-3, 3)
+            target_x = x + offset_x
+            target_y = y + offset_y
             
-            messagebox.showinfo("Teste", f"Clique testado em ({x}, {y})!")
+            pyautogui.moveTo(target_x, target_y, duration=0.3)
+            pyautogui.click(target_x, target_y, clicks=num_clicks, button=click_type)
+            
+            messagebox.showinfo("Teste", f"Clique testado em ({target_x}, {target_y})!\n(Original: {x}, {y})")
         except Exception as e:
             messagebox.showerror("Erro", f"Erro ao testar: {str(e)}")
     
@@ -321,9 +329,22 @@ class MacroGUI:
             while self.is_running:
                 try:
                     if keyboard.is_pressed(hotkey):
-                        pyautogui.moveTo(x, y, duration=0)
-                        pyautogui.click(x, y, clicks=num_clicks, button=click_type)
-                        time.sleep(0.1)  # Delay para evitar múltiplas ativações
+                        # Adiciona variação aleatória nas coordenadas para evitar detecção
+                        # Variação de -3 a +3 pixels em X e Y
+                        offset_x = random.randint(-3, 3)
+                        offset_y = random.randint(-3, 3)
+                        target_x = x + offset_x
+                        target_y = y + offset_y
+                        
+                        pyautogui.moveTo(target_x, target_y, duration=0)
+                        pyautogui.click(target_x, target_y, clicks=num_clicks, button=click_type)
+                        
+                        # Variação aleatória no timing para evitar detecção de taxa fixa
+                        # Delay base de 0.08s com variação de ±0.04s (0.04 a 0.12 segundos)
+                        base_delay = 0.08
+                        random_variation = random.uniform(-0.04, 0.04)
+                        delay = max(0.04, base_delay + random_variation)  # Mínimo de 0.04s
+                        time.sleep(delay)
                     
                     time.sleep(0.01)
                 except Exception as e:
