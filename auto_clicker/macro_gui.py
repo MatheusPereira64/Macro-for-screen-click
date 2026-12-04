@@ -21,6 +21,8 @@ import shutil
 import tempfile
 from pathlib import Path
 
+from mouse_mover import MouseMover, MouseMoverConfig
+
 # Configurações de segurança
 pyautogui.FAILSAFE = True
 pyautogui.PAUSE = 0
@@ -48,6 +50,20 @@ class MacroGUI:
         self.num_clicks_var = tk.StringVar(value="1")
         self.click_type_var = tk.StringVar(value="left")
         self.status_var = tk.StringVar(value="⏹ Parado")
+        
+        # Movimento automático do mouse
+        self.move_interval_var = tk.StringVar(value="30")
+        self.move_distance_var = tk.StringVar(value="10")
+        self.move_return_var = tk.BooleanVar(value=True)
+        self.move_status_var = tk.StringVar(value="⏹ Desativado")
+        self.mouse_mover = MouseMover(
+            move_to=lambda x, y: pyautogui.moveTo(x, y, duration=0.1),
+            get_position=lambda: tuple(pyautogui.position()),
+            get_screen_size=lambda: tuple(pyautogui.size()),
+            on_move=lambda count: self.root.after(0, self._on_auto_move, count),
+            on_error=lambda exc: self.root.after(0, self._on_auto_move_error, exc),
+        )
+        self.root.protocol("WM_DELETE_WINDOW", self.on_close)
         
         # Versão atual
         self.current_version = self.get_current_version()
@@ -238,6 +254,9 @@ class MacroGUI:
         )
         test_btn.pack(pady=5)
         
+        # Seção: Movimento automático do mouse
+        self.setup_auto_move_ui(main_frame)
+        
         # Aviso
         warning_label = tk.Label(
             main_frame,
@@ -248,6 +267,111 @@ class MacroGUI:
         )
         warning_label.pack(pady=10)
         
+        # Ajusta a altura da janela ao conteúdo (evita cortar seções em
+        # sistemas com fontes/DPI maiores), mantendo a largura fixa
+        self.root.update_idletasks()
+        self.root.geometry(f"450x{self.root.winfo_reqheight()}")
+        
+    def setup_auto_move_ui(self, parent):
+        """Seção de movimento automático do mouse em intervalo configurável"""
+        move_frame = tk.LabelFrame(parent, text="🖱️ Movimento Automático do Mouse", padx=15, pady=10)
+        move_frame.pack(fill=tk.X, pady=10)
+        
+        tk.Label(move_frame, text="Intervalo (segundos):").grid(row=0, column=0, sticky=tk.W, pady=3)
+        self.move_interval_entry = tk.Entry(move_frame, textvariable=self.move_interval_var, width=10)
+        self.move_interval_entry.grid(row=0, column=1, padx=5, pady=3, sticky=tk.W)
+        tk.Label(move_frame, text="(mín. 0.5)", font=("Arial", 8), fg="gray").grid(row=0, column=2, sticky=tk.W)
+        
+        tk.Label(move_frame, text="Distância (pixels):").grid(row=1, column=0, sticky=tk.W, pady=3)
+        self.move_distance_entry = tk.Entry(move_frame, textvariable=self.move_distance_var, width=10)
+        self.move_distance_entry.grid(row=1, column=1, padx=5, pady=3, sticky=tk.W)
+        tk.Label(move_frame, text="(1 a 500)", font=("Arial", 8), fg="gray").grid(row=1, column=2, sticky=tk.W)
+        
+        self.move_return_check = tk.Checkbutton(
+            move_frame,
+            text="Voltar à posição original após mover",
+            variable=self.move_return_var
+        )
+        self.move_return_check.grid(row=2, column=0, columnspan=3, sticky=tk.W, pady=3)
+        
+        tk.Label(
+            move_frame,
+            textvariable=self.move_status_var,
+            font=("Arial", 9, "bold"),
+            fg="#27ae60"
+        ).grid(row=3, column=0, columnspan=3, pady=3)
+        
+        self.auto_move_btn = tk.Button(
+            move_frame,
+            text="▶ Ativar Movimento",
+            command=self.toggle_auto_move,
+            bg="#8e44ad",
+            fg="white",
+            font=("Arial", 9, "bold"),
+            cursor="hand2"
+        )
+        self.auto_move_btn.grid(row=4, column=0, columnspan=3, pady=5, sticky=tk.EW)
+    
+    def toggle_auto_move(self):
+        """Liga/desliga o movimento automático do mouse"""
+        if self.mouse_mover.is_running:
+            self.stop_auto_move()
+        else:
+            self.start_auto_move()
+    
+    def start_auto_move(self):
+        try:
+            config = MouseMoverConfig(
+                interval_seconds=float(self.move_interval_var.get().replace(",", ".")),
+                distance_px=int(self.move_distance_var.get()),
+                return_to_origin=self.move_return_var.get(),
+            )
+            self.mouse_mover.start(config)
+        except ValueError as e:
+            msg = str(e)
+            if "could not convert" in msg or "invalid literal" in msg:
+                msg = "Informe valores numéricos válidos para intervalo e distância!"
+            messagebox.showerror("Erro", msg)
+            return
+        
+        self._set_auto_move_inputs_state(tk.DISABLED)
+        self.auto_move_btn.config(text="⏹ Desativar Movimento", bg="#e74c3c")
+        self.move_status_var.set(f"▶ Ativo - a cada {config.interval_seconds:g}s")
+    
+    def stop_auto_move(self):
+        self.mouse_mover.stop()
+        self._reset_auto_move_ui("⏹ Desativado")
+    
+    def _reset_auto_move_ui(self, status):
+        self._set_auto_move_inputs_state(tk.NORMAL)
+        self.auto_move_btn.config(text="▶ Ativar Movimento", bg="#8e44ad")
+        self.move_status_var.set(status)
+    
+    def _set_auto_move_inputs_state(self, state):
+        for widget in (self.move_interval_entry, self.move_distance_entry, self.move_return_check):
+            widget.config(state=state)
+    
+    def _on_auto_move(self, count):
+        if self.mouse_mover.is_running:
+            interval = self.move_interval_var.get()
+            self.move_status_var.set(f"▶ Ativo - a cada {interval}s ({count} movimentos)")
+    
+    def _on_auto_move_error(self, exc):
+        self._reset_auto_move_ui("⏹ Desativado")
+        if isinstance(exc, pyautogui.FailSafeException):
+            messagebox.showwarning(
+                "Movimento Interrompido",
+                "Movimento automático parado pelo FAILSAFE (mouse no canto da tela)."
+            )
+        else:
+            messagebox.showerror("Erro", f"Erro no movimento automático: {exc}")
+    
+    def on_close(self):
+        """Encerra threads de forma limpa antes de fechar"""
+        self.is_running = False
+        self.mouse_mover.stop()
+        self.root.destroy()
+    
     def check_for_updates_manual(self):
         """Verifica atualizações manualmente (chamado pelo botão)"""
         self.check_for_updates(show_no_update=True)

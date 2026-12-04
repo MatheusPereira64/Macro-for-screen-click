@@ -105,6 +105,15 @@ python macro_clicker.py
 - Torna o padrão de cliques menos detectável por sistemas anti-bot
 - Mantém precisão enquanto evita detecção
 
+### 🖱️ Movimento Automático do Mouse
+
+- Move o mouse automaticamente a cada **N segundos** (configurável, mínimo 0.5s)
+- **Distância** do movimento configurável (1 a 500 pixels), em direção aleatória
+- Opção de **voltar à posição original** logo após o movimento
+- Funciona de forma independente do macro de clique (pode rodar junto)
+- Útil para evitar inatividade (bloqueio de tela, status "ausente")
+- Respeita os limites da tela e para automaticamente se o FAILSAFE for acionado
+
 ### 🗑️ Desinstalação
 
 - Botão de desinstalação na interface
@@ -121,6 +130,8 @@ Macro Script for character selection/
 ├── auto_clicker/
 │   ├── macro_gui.py          # Interface gráfica com atualização automática
 │   ├── macro_clicker.py      # Script de linha de comando
+│   ├── mouse_mover.py        # Movimento automático do mouse em intervalo
+│   ├── tests/                # Testes unitários (python -m unittest discover -s tests)
 │   ├── get_mouse_position.py # Utilitário para capturar coordenadas
 │   ├── VERSION.txt           # Arquivo de controle de versão
 │   ├── requirements.txt      # Dependências Python
