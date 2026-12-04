@@ -21,6 +21,9 @@ import shutil
 import tempfile
 from pathlib import Path
 
+import mouse_backend
+import ui_theme as theme
+from mascot import Mascot
 from mouse_mover import MouseMover, MouseMoverConfig
 
 # Configurações de segurança
@@ -31,18 +34,20 @@ pyautogui.PAUSE = 0
 class MacroGUI:
     def __init__(self, root):
         self.root = root
-        self.root.title("🎮 Macro Clicker - Configurador")
-        self.root.geometry("450x650")
-        self.root.resizable(False, False)
-        
+        self.root.title("Macro Clicker")
+        self.root.configure(bg=theme.BG)
+        self.root.minsize(440, 560)
+        theme.apply_ttk_style(self.root)
+
         # Configurar ícone da janela
         self.set_window_icon()
-        
+
         # Variáveis de controle
         self.is_running = False
         self.macro_thread = None
         self.capturing_position = False
-        
+        self.mascot = None
+
         # Variáveis do Tkinter
         self.x_var = tk.StringVar(value="960")
         self.y_var = tk.StringVar(value="540")
@@ -50,29 +55,36 @@ class MacroGUI:
         self.num_clicks_var = tk.StringVar(value="1")
         self.click_type_var = tk.StringVar(value="left")
         self.status_var = tk.StringVar(value="⏹ Parado")
-        
+
         # Movimento automático do mouse
         self.move_interval_var = tk.StringVar(value="30")
         self.move_distance_var = tk.StringVar(value="10")
         self.move_return_var = tk.BooleanVar(value=True)
         self.move_status_var = tk.StringVar(value="⏹ Desativado")
+        self._move_interval_label = ""
         self.mouse_mover = MouseMover(
-            move_to=lambda x, y: pyautogui.moveTo(x, y, duration=0.1),
-            get_position=lambda: tuple(pyautogui.position()),
-            get_screen_size=lambda: tuple(pyautogui.size()),
+            move_to=self._auto_move_to,
+            get_position=mouse_backend.get_position,
+            get_screen_bounds=mouse_backend.screen_bounds,
             on_move=lambda count: self.root.after(0, self._on_auto_move, count),
             on_error=lambda exc: self.root.after(0, self._on_auto_move_error, exc),
         )
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
-        
+
         # Versão atual
         self.current_version = self.get_current_version()
-        
+
         self.setup_ui()
-        
+
         # Verifica atualizações em background após 2 segundos
         self.root.after(2000, self.check_for_updates)
-    
+
+    @staticmethod
+    def _auto_move_to(x, y):
+        # Mantém o FAILSAFE: mouse no canto da tela interrompe o movimento
+        pyautogui.failSafeCheck()
+        mouse_backend.move_to(x, y)
+
     def get_current_version(self):
         """Obtém a versão atual do aplicativo"""
         try:
@@ -83,247 +95,151 @@ class MacroGUI:
             return "1.0.0"  # Versão padrão
         except:
             return "1.0.0"
-    
+
     def set_window_icon(self):
         """Configura o ícone da janela"""
         try:
             # Caminho do ícone
             icon_path = os.path.join(os.path.dirname(__file__), "Imgs", "icon_macro_clicker.png")
-            
+
             if os.path.exists(icon_path):
                 # Tkinter aceita PNG diretamente no Windows
                 self.root.iconphoto(False, tk.PhotoImage(file=icon_path))
         except Exception as e:
             # Se não conseguir carregar o ícone, continua sem ele
             pass
-        
+
     def setup_ui(self):
-        # Título
-        title_frame = tk.Frame(self.root, bg="#2c3e50", height=60)
-        title_frame.pack(fill=tk.X)
-        title_frame.pack_propagate(False)
-        
-        title_label = tk.Label(
-            title_frame,
-            text="MACRO CLICKER",
-            font=("Arial", 18, "bold"),
-            fg="white",
-            bg="#2c3e50"
-        )
-        title_label.pack(pady=15)
-        
-        # Barra de ações (Atualização e Desinstalar) - Logo após o header
-        actions_frame = tk.Frame(self.root, bg="#ecf0f1", padx=10, pady=8)
-        actions_frame.pack(fill=tk.X)
-        
-        # Botão de verificar atualizações
-        update_btn = tk.Button(
-            actions_frame,
-            text="🔄 Verificar Atualizações",
-            command=self.check_for_updates_manual,
-            bg="#3498db",
-            fg="white",
-            font=("Arial", 9, "bold"),
-            cursor="hand2",
-            width=18,
-            height=1
-        )
-        update_btn.pack(side=tk.LEFT, padx=5)
-        
-        # Botão de desinstalar
-        desinstall_btn = tk.Button(
-            actions_frame,
-            text="🗑️ Desinstalar",
-            command=self.uninstall_app,
-            bg="#95a5a6",
-            fg="white",
-            font=("Arial", 9, "bold"),
-            cursor="hand2",
-            width=15,
-            height=1
-        )
-        desinstall_btn.pack(side=tk.RIGHT, padx=5)
-        
+        self.setup_header()
+
         # Container principal
-        main_frame = tk.Frame(self.root, padx=20, pady=20)
+        main_frame = tk.Frame(self.root, bg=theme.BG, padx=18, pady=14)
         main_frame.pack(fill=tk.BOTH, expand=True)
-        
-        # Seção: Posição
-        pos_frame = tk.LabelFrame(main_frame, text="📍 Posição do Clique", padx=15, pady=10)
-        pos_frame.pack(fill=tk.X, pady=10)
-        
-        # Coordenada X
-        tk.Label(pos_frame, text="Coordenada X:").grid(row=0, column=0, sticky=tk.W, pady=5)
-        x_entry = tk.Entry(pos_frame, textvariable=self.x_var, width=15)
-        x_entry.grid(row=0, column=1, padx=5, pady=5)
-        
-        # Coordenada Y
-        tk.Label(pos_frame, text="Coordenada Y:").grid(row=1, column=0, sticky=tk.W, pady=5)
-        y_entry = tk.Entry(pos_frame, textvariable=self.y_var, width=15)
-        y_entry.grid(row=1, column=1, padx=5, pady=5)
-        
-        # Botão para capturar posição
-        capture_btn = tk.Button(
-            pos_frame,
-            text="🎯 Capturar Posição Atual",
-            command=self.start_position_capture,
-            bg="#3498db",
-            fg="white",
-            font=("Arial", 9, "bold"),
-            cursor="hand2"
-        )
-        capture_btn.grid(row=2, column=0, columnspan=2, pady=10, sticky=tk.EW)
-        
+
+        # Seção: Posição do clique
+        pos, _ = theme.card(main_frame, "Posição do clique")
+        pos.columnconfigure((0, 1), weight=1, uniform="pos")
+        for col, (label, var) in enumerate((("Coordenada X", self.x_var), ("Coordenada Y", self.y_var))):
+            theme.field_label(pos, label).grid(row=0, column=col, sticky=tk.W, padx=(0 if col == 0 else 6, 0))
+            theme.entry(pos, var).grid(row=1, column=col, sticky=tk.EW, ipady=4,
+                                       padx=(0, 6) if col == 0 else (6, 0), pady=(2, 8))
+        self.capture_btn = theme.FlatButton(pos, "🎯  Capturar posição atual",
+                                            command=self.start_position_capture, variant="secondary")
+        self.capture_btn.grid(row=2, column=0, columnspan=2, sticky=tk.EW)
+
         # Seção: Configurações
-        config_frame = tk.LabelFrame(main_frame, text="⚙️ Configurações", padx=15, pady=10)
-        config_frame.pack(fill=tk.X, pady=10)
-        
-        # Tecla de ativação
-        tk.Label(config_frame, text="Tecla de Ativação:").grid(row=0, column=0, sticky=tk.W, pady=5)
-        hotkey_entry = tk.Entry(config_frame, textvariable=self.hotkey_var, width=15)
-        hotkey_entry.grid(row=0, column=1, padx=5, pady=5)
-        tk.Label(config_frame, text="(ex: f6, f1, space)", font=("Arial", 8), fg="gray").grid(row=0, column=2, padx=5)
-        
-        # Número de cliques
-        tk.Label(config_frame, text="Número de Cliques:").grid(row=1, column=0, sticky=tk.W, pady=5)
-        clicks_entry = tk.Entry(config_frame, textvariable=self.num_clicks_var, width=15)
-        clicks_entry.grid(row=1, column=1, padx=5, pady=5)
-        
-        # Tipo de clique
-        tk.Label(config_frame, text="Tipo de Clique:").grid(row=2, column=0, sticky=tk.W, pady=5)
-        click_type_combo = ttk.Combobox(
-            config_frame,
-            textvariable=self.click_type_var,
-            values=["left", "right", "middle"],
-            state="readonly",
-            width=12
+        cfg, _ = theme.card(main_frame, "Configurações")
+        cfg.columnconfigure(1, weight=1)
+        rows = (
+            ("Tecla de ativação", "ex.: f6, f1, space", theme.entry(cfg, self.hotkey_var)),
+            ("Número de cliques", None, theme.entry(cfg, self.num_clicks_var)),
+            ("Tipo de clique", None, ttk.Combobox(cfg, textvariable=self.click_type_var,
+                                                  values=["left", "right", "middle"],
+                                                  state="readonly", width=12)),
         )
-        click_type_combo.grid(row=2, column=1, padx=5, pady=5, sticky=tk.W)
-        
-        # Seção: Controle
-        control_frame = tk.LabelFrame(main_frame, text="🎮 Controle", padx=15, pady=10)
-        control_frame.pack(fill=tk.X, pady=10)
-        
-        # Status
-        status_label = tk.Label(
-            control_frame,
-            textvariable=self.status_var,
-            font=("Arial", 10, "bold"),
-            fg="#27ae60"
-        )
-        status_label.pack(pady=5)
-        
-        # Botões
-        btn_frame = tk.Frame(control_frame)
-        btn_frame.pack(pady=10)
-        
-        self.start_btn = tk.Button(
-            btn_frame,
-            text="▶ INICIAR",
-            command=self.start_macro,
-            bg="#27ae60",
-            fg="white",
-            font=("Arial", 11, "bold"),
-            width=12,
-            cursor="hand2"
-        )
-        self.start_btn.pack(side=tk.LEFT, padx=5)
-        
-        self.stop_btn = tk.Button(
-            btn_frame,
-            text="⏹ PARAR",
-            command=self.stop_macro,
-            bg="#e74c3c",
-            fg="white",
-            font=("Arial", 11, "bold"),
-            width=12,
-            cursor="hand2",
-            state=tk.DISABLED
-        )
-        self.stop_btn.pack(side=tk.LEFT, padx=5)
-        
-        # Botão de teste
-        test_btn = tk.Button(
-            control_frame,
-            text="🧪 Testar Clique",
-            command=self.test_click,
-            bg="#f39c12",
-            fg="white",
-            font=("Arial", 9, "bold"),
-            cursor="hand2"
-        )
-        test_btn.pack(pady=5)
-        
+        for row, (label, hint, widget) in enumerate(rows):
+            theme.field_label(cfg, label, hint).grid(row=row, column=0, sticky=tk.W, pady=3)
+            widget.grid(row=row, column=1, sticky=tk.EW, padx=(12, 0), pady=3,
+                        ipady=3 if isinstance(widget, tk.Entry) else 0)
+
+        # Seção: Controle do macro
+        ctrl, self.status_label = theme.card(main_frame, "Controle do macro", self.status_var)
+        ctrl.columnconfigure((0, 1), weight=1, uniform="ctrl")
+        self.start_btn = theme.FlatButton(ctrl, "▶  Iniciar", command=self.start_macro,
+                                          variant="success", font_size=11)
+        self.start_btn.grid(row=1, column=0, sticky=tk.EW, padx=(0, 5))
+        self.stop_btn = theme.FlatButton(ctrl, "⏹  Parar", command=self.stop_macro,
+                                         variant="danger", font_size=11)
+        self.stop_btn.grid(row=1, column=1, sticky=tk.EW, padx=(5, 0))
+        self.stop_btn.set_enabled(False)
+        self.test_btn = theme.FlatButton(ctrl, "🧪  Testar clique", command=self.test_click,
+                                         variant="secondary", bold=False, font_size=9, pady=5)
+        self.test_btn.grid(row=2, column=0, columnspan=2, sticky=tk.EW, pady=(8, 0))
+
         # Seção: Movimento automático do mouse
         self.setup_auto_move_ui(main_frame)
-        
-        # Aviso
-        warning_label = tk.Label(
+
+        # Rodapé: aviso + ações secundárias
+        tk.Label(
             main_frame,
-            text="⚠️ Mova o mouse para o canto superior esquerdo para parar em emergência",
-            font=("Arial", 8),
-            fg="#e74c3c",
-            wraplength=400
-        )
-        warning_label.pack(pady=10)
-        
-        # Ajusta a altura da janela ao conteúdo (evita cortar seções em
-        # sistemas com fontes/DPI maiores), mantendo a largura fixa
+            text="⚠  Emergência: leve o mouse a um canto da tela para parar tudo",
+            font=(theme.FONT, 8),
+            fg=theme.DANGER_TEXT,
+            bg=theme.BG,
+        ).pack(pady=(0, 6))
+        footer = tk.Frame(main_frame, bg=theme.BG)
+        footer.pack()
+        theme.FlatButton(footer, "↻  Verificar atualizações", command=self.check_for_updates_manual,
+                         variant="secondary", font_size=8, bold=False, padx=10, pady=3).pack(side=tk.LEFT, padx=(0, 6))
+        theme.FlatButton(footer, "Desinstalar", command=self.uninstall_app, variant="secondary",
+                         font_size=8, bold=False, padx=10, pady=3).pack(side=tk.LEFT)
+
+        # Ajusta a altura ao conteúdo e centraliza; a largura pode crescer (layout responsivo)
         self.root.update_idletasks()
-        self.root.geometry(f"450x{self.root.winfo_reqheight()}")
-        
+        width, height = 470, self.root.winfo_reqheight()
+        x = max(0, (self.root.winfo_screenwidth() - width) // 2)
+        y = max(0, (self.root.winfo_screenheight() - height) // 2 - 30)
+        self.root.geometry(f"{width}x{height}+{x}+{y}")
+
+    def setup_header(self):
+        """Cabeçalho com título, ações e o mascote animado"""
+        header = tk.Canvas(self.root, height=112, bg=theme.HEADER_BG, highlightthickness=0, width=470)
+        header.pack(fill=tk.X)
+        self.header_canvas = header
+
+        header.create_text(20, 26, text="Macro Clicker", anchor=tk.W, fill=theme.HEADER_TEXT,
+                           font=(theme.FONT, 17, "bold"))
+        header.create_text(21, 50, text=f"v{self.current_version}  ·  clique automático e anti-ausência",
+                           anchor=tk.W, fill=theme.HEADER_MUTED, font=(theme.FONT, 9))
+        ground = header.create_line(0, 100, 470, 100, fill="#3A3936", width=2)
+        header.bind("<Configure>", lambda e: header.coords(ground, 0, 100, e.width, 100))
+
+        self.mascot = Mascot(header, ground_y=98)
+        self.mascot.start()
+        self.root.after(600, lambda: self.mascot.dance(3, "Oi! Bora trabalhar? ✨"))
+
     def setup_auto_move_ui(self, parent):
         """Seção de movimento automático do mouse em intervalo configurável"""
-        move_frame = tk.LabelFrame(parent, text="🖱️ Movimento Automático do Mouse", padx=15, pady=10)
-        move_frame.pack(fill=tk.X, pady=10)
-        
-        tk.Label(move_frame, text="Intervalo (segundos):").grid(row=0, column=0, sticky=tk.W, pady=3)
-        self.move_interval_entry = tk.Entry(move_frame, textvariable=self.move_interval_var, width=10)
-        self.move_interval_entry.grid(row=0, column=1, padx=5, pady=3, sticky=tk.W)
-        tk.Label(move_frame, text="(mín. 0.5)", font=("Arial", 8), fg="gray").grid(row=0, column=2, sticky=tk.W)
-        
-        tk.Label(move_frame, text="Distância (pixels):").grid(row=1, column=0, sticky=tk.W, pady=3)
-        self.move_distance_entry = tk.Entry(move_frame, textvariable=self.move_distance_var, width=10)
-        self.move_distance_entry.grid(row=1, column=1, padx=5, pady=3, sticky=tk.W)
-        tk.Label(move_frame, text="(1 a 500)", font=("Arial", 8), fg="gray").grid(row=1, column=2, sticky=tk.W)
-        
+        move, self.move_status_label = theme.card(parent, "Movimento automático", self.move_status_var)
+        move.columnconfigure((0, 1), weight=1, uniform="move")
+
+        theme.field_label(move, "Intervalo (s)", "mín. 0,5").grid(row=0, column=0, sticky=tk.W)
+        theme.field_label(move, "Distância (px)", "1 a 500").grid(row=0, column=1, sticky=tk.W, padx=(6, 0))
+        self.move_interval_entry = theme.entry(move, self.move_interval_var)
+        self.move_interval_entry.grid(row=1, column=0, sticky=tk.EW, ipady=4, padx=(0, 6), pady=(2, 6))
+        self.move_distance_entry = theme.entry(move, self.move_distance_var)
+        self.move_distance_entry.grid(row=1, column=1, sticky=tk.EW, ipady=4, padx=(6, 0), pady=(2, 6))
+
         self.move_return_check = tk.Checkbutton(
-            move_frame,
+            move,
             text="Voltar à posição original após mover",
-            variable=self.move_return_var
+            variable=self.move_return_var,
+            bg=theme.CARD,
+            activebackground=theme.CARD,
+            fg=theme.TEXT,
+            font=(theme.FONT, 9),
+            selectcolor=theme.FIELD_BG,
+            cursor="hand2",
+            anchor=tk.W,
         )
-        self.move_return_check.grid(row=2, column=0, columnspan=3, sticky=tk.W, pady=3)
-        
-        tk.Label(
-            move_frame,
-            textvariable=self.move_status_var,
-            font=("Arial", 9, "bold"),
-            fg="#27ae60"
-        ).grid(row=3, column=0, columnspan=3, pady=3)
-        
-        self.auto_move_btn = tk.Button(
-            move_frame,
-            text="▶ Ativar Movimento",
-            command=self.toggle_auto_move,
-            bg="#8e44ad",
-            fg="white",
-            font=("Arial", 9, "bold"),
-            cursor="hand2"
-        )
-        self.auto_move_btn.grid(row=4, column=0, columnspan=3, pady=5, sticky=tk.EW)
-    
+        self.move_return_check.grid(row=2, column=0, columnspan=2, sticky=tk.W, pady=(0, 6))
+
+        self.auto_move_btn = theme.FlatButton(move, "▶  Ativar movimento", command=self.toggle_auto_move,
+                                              variant="primary")
+        self.auto_move_btn.grid(row=4, column=0, columnspan=2, sticky=tk.EW)
+
     def toggle_auto_move(self):
         """Liga/desliga o movimento automático do mouse"""
         if self.mouse_mover.is_running:
             self.stop_auto_move()
         else:
             self.start_auto_move()
-    
+
     def start_auto_move(self):
         try:
             config = MouseMoverConfig(
-                interval_seconds=float(self.move_interval_var.get().replace(",", ".")),
-                distance_px=int(self.move_distance_var.get()),
+                interval_seconds=float(self.move_interval_var.get().strip().replace(",", ".")),
+                distance_px=int(self.move_distance_var.get().strip()),
                 return_to_origin=self.move_return_var.get(),
             )
             self.mouse_mover.start(config)
@@ -333,31 +249,44 @@ class MacroGUI:
                 msg = "Informe valores numéricos válidos para intervalo e distância!"
             messagebox.showerror("Erro", msg)
             return
-        
+
         self._set_auto_move_inputs_state(tk.DISABLED)
-        self.auto_move_btn.config(text="⏹ Desativar Movimento", bg="#e74c3c")
-        self.move_status_var.set(f"▶ Ativo - a cada {config.interval_seconds:g}s")
-    
+        self.auto_move_btn.set_text("⏹  Desativar movimento")
+        self.auto_move_btn.set_variant("danger")
+        self._move_interval_label = f"{config.interval_seconds:g}".replace(".", ",")
+        self.move_status_var.set(f"▶ Ativo · a cada {self._move_interval_label}s")
+        theme.set_pill(self.move_status_label, True)
+        if self.mascot:
+            self.mascot.dance(2.5, f"Vou mexer a cada {self._move_interval_label}s!")
+
     def stop_auto_move(self):
         self.mouse_mover.stop()
         self._reset_auto_move_ui("⏹ Desativado")
-    
+
     def _reset_auto_move_ui(self, status):
         self._set_auto_move_inputs_state(tk.NORMAL)
-        self.auto_move_btn.config(text="▶ Ativar Movimento", bg="#8e44ad")
+        self.auto_move_btn.set_text("▶  Ativar movimento")
+        self.auto_move_btn.set_variant("primary")
         self.move_status_var.set(status)
-    
+        theme.set_pill(self.move_status_label, False)
+
     def _set_auto_move_inputs_state(self, state):
         for widget in (self.move_interval_entry, self.move_distance_entry, self.move_return_check):
             widget.config(state=state)
-    
+
     def _on_auto_move(self, count):
         if self.mouse_mover.is_running:
-            interval = self.move_interval_var.get()
-            self.move_status_var.set(f"▶ Ativo - a cada {interval}s ({count} movimentos)")
-    
+            self.move_status_var.set(
+                f"▶ Ativo · a cada {self._move_interval_label}s · {count} "
+                f"{'movimento' if count == 1 else 'movimentos'}"
+            )
+            if self.mascot:
+                self.mascot.hop("mexi! 🖱️" if count % 5 == 1 else None)
+
     def _on_auto_move_error(self, exc):
         self._reset_auto_move_ui("⏹ Desativado")
+        if self.mascot:
+            self.mascot.hop("Ops! 😮")
         if isinstance(exc, pyautogui.FailSafeException):
             messagebox.showwarning(
                 "Movimento Interrompido",
@@ -365,13 +294,15 @@ class MacroGUI:
             )
         else:
             messagebox.showerror("Erro", f"Erro no movimento automático: {exc}")
-    
+
     def on_close(self):
         """Encerra threads de forma limpa antes de fechar"""
         self.is_running = False
         self.mouse_mover.stop()
+        if self.mascot:
+            self.mascot.stop()
         self.root.destroy()
-    
+
     def check_for_updates_manual(self):
         """Verifica atualizações manualmente (chamado pelo botão)"""
         self.check_for_updates(show_no_update=True)
@@ -381,7 +312,7 @@ class MacroGUI:
         def check_thread():
             try:
                 # URL da API do GitHub para obter informações da branch main
-                repo = "MatheusPereira64/Auto-macro-for-screen-position"
+                repo = "MatheusPereira64/Macro-for-screen-click"
                 branch = "main"
                 
                 # Primeiro, busca o último commit da branch main
@@ -742,10 +673,14 @@ class MacroGUI:
             return
         
         self.is_running = True
-        self.status_var.set("▶ Rodando... Pressione a tecla configurada")
+        self.status_var.set(f"▶ Rodando · segure {self.hotkey_var.get().upper()} para clicar")
+        theme.set_pill(self.status_label, True)
         
-        self.start_btn.config(state=tk.DISABLED)
-        self.stop_btn.config(state=tk.NORMAL)
+        self.start_btn.set_enabled(False)
+        self.stop_btn.set_enabled(True)
+        if self.mascot:
+            self.mascot.set_working(True)
+            self.mascot.hop("Pronto pra clicar!")
         
         # Inicia thread do macro
         self.macro_thread = threading.Thread(target=self.macro_loop, daemon=True)
@@ -755,9 +690,12 @@ class MacroGUI:
         """Para o macro"""
         self.is_running = False
         self.status_var.set("⏹ Parado")
+        theme.set_pill(self.status_label, False)
         
-        self.start_btn.config(state=tk.NORMAL)
-        self.stop_btn.config(state=tk.DISABLED)
+        self.start_btn.set_enabled(True)
+        self.stop_btn.set_enabled(False)
+        if self.mascot:
+            self.mascot.set_working(False)
     
     def macro_loop(self):
         """Loop principal do macro"""

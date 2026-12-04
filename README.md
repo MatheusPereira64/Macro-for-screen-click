@@ -109,10 +109,16 @@ python macro_clicker.py
 
 - Move o mouse automaticamente a cada **N segundos** (configurável, mínimo 0.5s)
 - **Distância** do movimento configurável (1 a 500 pixels), em direção aleatória
-- Opção de **voltar à posição original** logo após o movimento
+- O cursor **desliza** até o destino e (opcionalmente) **volta à posição original**
+- No Windows o movimento é feito via `SendInput`, então conta como atividade real do usuário
 - Funciona de forma independente do macro de clique (pode rodar junto)
 - Útil para evitar inatividade (bloqueio de tela, status "ausente")
-- Respeita os limites da tela e para automaticamente se o FAILSAFE for acionado
+- Respeita os limites da tela (inclusive com vários monitores) e para automaticamente se o FAILSAFE for acionado
+
+### 🎨 Interface
+
+- Visual em cartões, com botões que reagem ao passar o mouse, ao clicar e ao teclado (Tab + Enter)
+- Mascote animado no topo: anda, pisca, dança e comemora cada movimento automático (clique nele!)
 
 ### 🗑️ Desinstalação
 
@@ -131,6 +137,9 @@ Macro Script for character selection/
 │   ├── macro_gui.py          # Interface gráfica com atualização automática
 │   ├── macro_clicker.py      # Script de linha de comando
 │   ├── mouse_mover.py        # Movimento automático do mouse em intervalo
+│   ├── mouse_backend.py      # Movimento via SendInput (Windows) / pyautogui
+│   ├── ui_theme.py           # Tema visual e botões da interface
+│   ├── mascot.py             # Mascote animado do cabeçalho
 │   ├── tests/                # Testes unitários (python -m unittest discover -s tests)
 │   ├── get_mouse_position.py # Utilitário para capturar coordenadas
 │   ├── VERSION.txt           # Arquivo de controle de versão
