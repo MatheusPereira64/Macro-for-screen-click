@@ -125,7 +125,11 @@ class GuiReliabilityTest(unittest.TestCase):
         self.home = Path(self.tmp.name) / "home"
         self.home.mkdir()
         env = mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": self.tmp.name,
-                                           "LOCALAPPDATA": self.tmp.name, "HOME": str(self.home)})
+                                           "LOCALAPPDATA": self.tmp.name, "HOME": str(self.home),
+                                           # no Windows, Path.home() usa USERPROFILE (não HOME):
+                                           # sem isto o teste de desinstalar mexeria na
+                                           # Área de Trabalho real do usuário
+                                           "USERPROFILE": str(self.home)})
         env.start()
         self.addCleanup(env.stop)
         self.app = None
@@ -152,6 +156,12 @@ class GuiReliabilityTest(unittest.TestCase):
             self.app.mouse_mover.stop(timeout=1)
             with mock.patch.object(macro_gui.messagebox, "askyesno", return_value=True):
                 self.app.on_close()
+
+    def open_profile_menu(self, app):
+        """Monta o menu de perfil sem exibi-lo: no Windows, tk_popup é modal e
+        esperaria um clique para sempre."""
+        with mock.patch.object(app.profile_menu, "tk_popup"):
+            app._open_profile_menu()
 
     def pump(self, seconds=0.1):
         end = time.monotonic() + seconds
@@ -192,8 +202,7 @@ class GuiReliabilityTest(unittest.TestCase):
             self.assertTrue(app.capture_btn.enabled and app.profile_new_btn.enabled
                             and app.profile_menu_btn.enabled)
             self.assertFalse(app.mascot.working)
-            app._open_profile_menu()
-            app.profile_menu.unpost()
+            self.open_profile_menu(app)
             self.assertEqual(app.profile_menu.entrycget(0, "label"), "Salvar alterações")
             self.assertEqual(app.profile_menu.entrycget(0, "state"), "normal")
             self.assertNotIn("ativo", self.root.title())
@@ -250,8 +259,7 @@ class GuiReliabilityTest(unittest.TestCase):
         self.assertIn("perfis não são salvos", self.root.title())
         self.assertIn("NÃO estão sendo salvos", app.profile_pill_tip.text)
         self.assertIn("preservado", app.profile_pill_tip.text)
-        app._open_profile_menu()
-        app.profile_menu.unpost()
+        self.open_profile_menu(app)
         self.assertIn("desativado nesta sessão", app.profile_menu.entrycget(0, "label"))
         self.assertEqual(app.profile_menu.entrycget(0, "state"), "disabled")
         with mock.patch.object(macro_gui.keyboard, "is_pressed", return_value=False), \
