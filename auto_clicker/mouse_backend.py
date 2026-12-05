@@ -13,6 +13,17 @@ from typing import Tuple
 
 Bounds = Tuple[int, int, int, int]  # (left, top, width, height)
 
+
+def is_elevated():
+    """True/False se o app roda como administrador no Windows; None fora do Windows
+    (ou se não for possível saber)."""
+    if sys.platform != "win32":
+        return None
+    try:
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except Exception:
+        return None
+
 if sys.platform == "win32":
     from ctypes import wintypes
 
@@ -68,7 +79,10 @@ if sys.platform == "win32":
 
     def get_position() -> Tuple[int, int]:
         point = wintypes.POINT()
-        _user32.GetCursorPos(ctypes.byref(point))
+        # Falha com a tela bloqueada, no prompt do UAC (área de trabalho segura)
+        # etc. Antes o erro era ignorado e voltava (0, 0) — um canto do FAILSAFE.
+        if not _user32.GetCursorPos(ctypes.byref(point)):
+            raise ctypes.WinError(ctypes.get_last_error())
         return point.x, point.y
 
     def move_to(x: int, y: int) -> None:
@@ -87,6 +101,11 @@ if sys.platform == "win32":
         )
         if _user32.SendInput(1, ctypes.byref(event), ctypes.sizeof(_INPUT)) != 1:
             raise ctypes.WinError(ctypes.get_last_error())
+        # A conversão para a escala 0..65535 do SendInput pode cair 1 px ao lado
+        # (o arredondamento do Windows não é documentado). O SendInput acima já
+        # conta como atividade; SetCursorPos só garante o pixel exato, para que
+        # "voltar à posição original" nunca vá escorregando de 1 em 1 px.
+        _user32.SetCursorPos(x, y)
 
 else:  # pragma: no cover - fallback fora do Windows
     import pyautogui

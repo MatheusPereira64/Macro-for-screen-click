@@ -7,6 +7,8 @@ import os
 import sys
 from pathlib import Path
 
+from desktop_folder import desktop_dir
+
 try:
     import win32com.client
     HAS_WIN32COM = True
@@ -30,8 +32,8 @@ def criar_atalho_desktop():
         print(f"   Procurando em: {exe_path}")
         return False
     
-    # Caminho da área de trabalho
-    desktop = Path.home() / "Desktop"
+    # Caminho da área de trabalho (considera o OneDrive / pasta redirecionada)
+    desktop = desktop_dir()
     
     # Caminho do atalho
     shortcut_path = desktop / "MacroClicker.lnk"

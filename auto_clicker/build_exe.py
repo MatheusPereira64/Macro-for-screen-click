@@ -43,7 +43,9 @@ def update_spec_icon(spec_file, icon_path):
             # Procura por icon=... e substitui
             pattern = r"icon=['\"].*?['\"]"
             replacement = f"icon='{icon_path}'"
-            new_content = re.sub(pattern, replacement, content)
+            # lambda: o caminho entra literalmente (barras invertidas do Windows
+            # não são interpretadas como escapes pelo re.sub)
+            new_content = re.sub(pattern, lambda _m: replacement, content)
             
             if new_content != content:
                 with open(spec_file, 'w', encoding='utf-8') as f:
@@ -95,7 +97,7 @@ def main():
                 # Atualiza o .spec para usar ICO
                 if os.path.exists(ico_icon):
                     print("✅ Ícone ICO criado e será usado no executável")
-                    update_spec_icon(spec_file, ico_icon)
+                    update_spec_icon(spec_file, "Imgs/icon_macro_clicker.ico")
                     icon_to_use = ico_icon
                 else:
                     icon_to_use = png_icon
@@ -106,7 +108,7 @@ def main():
         else:
             print("✅ Ícone ICO já existe")
             icon_to_use = ico_icon
-            update_spec_icon(spec_file, ico_icon)
+            update_spec_icon(spec_file, "Imgs/icon_macro_clicker.ico")
     
     # Usa o arquivo .spec se existir, senão usa comandos diretos
     if os.path.exists(spec_file):
@@ -125,6 +127,11 @@ def main():
             "--hidden-import=threading",
             "--collect-all=keyboard",
             "--collect-all=pyautogui",
+            "--noupx",  # igual ao .spec: sem UPX (menos alertas falsos de antivírus)
+            # Sem estes arquivos o app mostra a versão 1.0.0 (e o atualizador
+            # acharia que sempre há versão nova) e fica sem ícone
+            f"--add-data=VERSION.txt{os.pathsep}.",
+            f"--add-data=Imgs/icon_macro_clicker.png{os.pathsep}Imgs",
             "--clean",
             "--noconfirm",
             "macro_gui.py"

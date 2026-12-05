@@ -9,7 +9,7 @@ import time
 import keyboard
 
 # Configurações de segurança do PyAutoGUI
-pyautogui.FAILSAFE = True  # Move o mouse para o canto superior esquerdo para parar
+pyautogui.FAILSAFE = True  # Mouse em qualquer canto da tela principal interrompe o script
 pyautogui.PAUSE = 0  # Remove delay padrão entre ações (máxima velocidade)
 
 # ═══════════════════════════════════════════════════════════════
@@ -80,7 +80,7 @@ def main():
     print(f"  Tecla de ativação: {HOTKEY.upper()}")
     print(f"  Tecla para sair: {EXIT_KEY.upper()}")
     print(f"  Tipo de clique: {CLICK_TYPE}")
-    print(f"\n  DICA: Mova o mouse para o canto superior esquerdo")
+    print(f"\n  DICA: Mova o mouse para um canto da tela principal")
     print("        para parar em caso de emergência!")
     print("═" * 60)
     print("\n  Aguardando comandos...\n")

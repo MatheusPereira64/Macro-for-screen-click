@@ -4,7 +4,7 @@ Este guia explica como gerar um executável standalone do Macro Clicker que pode
 
 ## 📋 Pré-requisitos
 
-1. Python 3.7 ou superior instalado
+1. Python 3.11 ou 3.12 instalado, no Windows 10/11 64 bits (versões testadas)
 2. Acesso à internet (para baixar dependências)
 
 ## 🚀 Método Rápido (Windows)
@@ -47,8 +47,10 @@ python build_exe.py
 
 **Ou usando PyInstaller diretamente:**
 ```bash
-pyinstaller --name=MacroClicker --onefile --windowed macro_gui.py
+pyinstaller --name=MacroClicker --onefile --windowed --add-data "VERSION.txt;." --add-data "Imgs/icon_macro_clicker.png;Imgs" macro_gui.py
 ```
+
+> ⚠️ Os `--add-data` são obrigatórios: sem o `VERSION.txt` o app se identifica como versão 1.0.0 e o verificador de atualizações sempre oferece uma "nova versão". (No Linux/macOS use `:` no lugar de `;`.)
 
 ### Passo 3: Localizar o executável
 

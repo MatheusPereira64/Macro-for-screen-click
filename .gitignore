@@ -151,6 +151,9 @@ dist/
 !executables/
 !executables/*.exe
 
+# Exceção: o .spec do app é a configuração oficial de build (ícone e arquivos de dados)
+!auto_clicker/MacroClicker.spec
+
 # Scripts de desenvolvimento (não devem ser commitados por segurança)
 auto_clicker/publicar_atualizacao.bat
 auto_clicker/publicar_atualizacao.py

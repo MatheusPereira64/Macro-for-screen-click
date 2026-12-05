@@ -15,6 +15,7 @@ print("  A posição será exibida em tempo real.")
 print("  Pressione CTRL+C para sair.\n")
 print("═" * 50)
 
+x, y = pyautogui.position()
 try:
     while True:
         x, y = pyautogui.position()

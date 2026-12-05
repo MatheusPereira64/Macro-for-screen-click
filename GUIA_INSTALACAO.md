@@ -16,7 +16,7 @@ Este guia vai te ajudar passo a passo desde o download até o uso do Macro Click
 
 ### Passo 1: Baixar o Executável
 
-1. Acesse: https://github.com/MatheusPereira64/Auto-macro-for-screen-position/releases
+1. Acesse: https://github.com/MatheusPereira64/Macro-for-screen-click/releases
 2. Procure pela seção **"Assets"** ou **"Arquivos"**
 3. Clique em **`MacroClicker.exe`** para baixar
    - Ou baixe o arquivo ZIP se disponível
@@ -77,17 +77,17 @@ Este guia vai te ajudar passo a passo desde o download até o uso do Macro Click
 
 #### Opção A: Download ZIP (mais fácil)
 
-1. Acesse: https://github.com/MatheusPereira64/Auto-macro-for-screen-position
+1. Acesse: https://github.com/MatheusPereira64/Macro-for-screen-click
 2. Clique no botão verde **"Code"** (ou **"Código"**)
 3. Selecione **"Download ZIP"**
 4. Extraia o ZIP para uma pasta (ex: `C:\Projetos\`)
-5. Você terá uma pasta chamada `Auto-macro-for-screen-position-main`
+5. Você terá uma pasta chamada `Macro-for-screen-click-main`
 
 #### Opção B: Usando Git (para usuários avançados)
 
 ```bash
-git clone https://github.com/MatheusPereira64/Auto-macro-for-screen-position.git
-cd Auto-macro-for-screen-position
+git clone https://github.com/MatheusPereira64/Macro-for-screen-click.git
+cd Macro-for-screen-click
 ```
 
 ### Passo 2: Instalar Dependências
@@ -100,7 +100,7 @@ cd Auto-macro-for-screen-position
    Ou manualmente:
    - Pressione `Windows + R`
    - Digite `cmd` e pressione Enter
-   - Digite: `cd C:\caminho\para\Auto-macro-for-screen-position\auto_clicker`
+   - Digite: `cd C:\caminho\para\Macro-for-screen-click\auto_clicker`
    - (Substitua pelo caminho real da sua pasta)
 
 2. Instale as dependências:
@@ -142,28 +142,42 @@ Após instalar (qualquer método):
 
 ### 1. Capturar Posição
 
-1. Clique em **"🎯 Capturar Posição Atual"**
-2. Mova o mouse até onde você quer que o clique aconteça
-3. Pressione **ESPAÇO** para confirmar
-4. As coordenadas X e Y serão preenchidas automaticamente
+1. Clique em **"◎ Capturar"** (ao lado dos campos X e Y)
+2. Mova o mouse até onde você quer que o clique aconteça — os campos X e Y acompanham o mouse em tempo real
+3. Pressione **ESPAÇO** para confirmar (ou **ESC** para cancelar e manter a posição anterior)
+4. Se você iniciar o macro ou o movimento antes de confirmar, a captura é cancelada e a posição anterior é mantida — só vale a posição confirmada com **ESPAÇO**
 
 ### 2. Configurar
 
-- **Tecla de Ativação:** Escolha a tecla que vai acionar o clique (ex: F1, F2, Space)
-- **Número de Cliques:** Quantos cliques você quer por vez (1, 2, 3...)
-- **Tipo de Clique:** Esquerdo, Direito ou Meio
+- **Tecla:** clique no campo e **pressione a tecla** desejada (ex.: F6, ou uma combinação como Ctrl + F6). Não é preciso digitar o nome da tecla
+- **Cliques:** quantos cliques por disparo (1 a 100)
+- **Intervalo (s):** pausa entre os disparos enquanto a tecla estiver pressionada (padrão 0,08 s; de 0,02 a 60 s)
+- **Botão:** Esquerdo, Direito ou Meio
+
+As configurações são salvas automaticamente e restauradas na próxima vez que o programa abrir.
+
+### Perfis (opcional)
+
+Use perfis para guardar configurações diferentes (por exemplo, uma por jogo):
+
+1. Clique em **"+ Novo"** ao lado do seletor **Perfil** e dê um nome
+2. Configure posição, tecla, cliques, intervalo e movimento normalmente
+3. Para alternar, escolha o perfil no seletor — as alterações do perfil atual são gravadas antes da troca
+4. Em **"Gerenciar"** você pode salvar/descartar alterações, renomear, duplicar ou excluir o perfil
+5. Enquanto o macro ou o movimento estiver rodando, o perfil fica travado (etiqueta **Em uso**): pare-os para editar, trocar ou gerenciar perfis
 
 ### 3. Testar
 
-1. Clique em **"🧪 Testar Clique"**
-2. Veja se o mouse vai para a posição correta e clica
+1. Clique em **"Testar clique"**
+2. Veja se o mouse vai para a posição correta e clica (o resultado aparece na linha de avisos, no rodapé)
 
 ### 4. Iniciar
 
-1. Clique em **"▶ INICIAR"**
-2. O programa está rodando e aguardando
-3. Pressione a tecla configurada para clicar na posição
-4. Clique em **"⏹ PARAR"** quando terminar
+1. Clique em **"▶ Iniciar macro"** — a etiqueta do cartão fica verde ("Ativo")
+2. Segure a tecla configurada para clicar na posição
+3. Clique em **"■ Parar macro"** quando terminar
+
+Se algum campo estiver inválido, ele fica com a borda vermelha e o motivo aparece no rodapé.
 
 ---
 
@@ -230,7 +244,7 @@ Para usuários de executável (.exe):
 - [ ] Programa abriu com sucesso
 
 Para usuários de código fonte:
-- [ ] Instalei Python 3.7+
+- [ ] Instalei Python 3.11 ou 3.12
 - [ ] Baixei o código fonte
 - [ ] Instalei as dependências (`pip install -r requirements.txt`)
 - [ ] Executei o programa (`python macro_gui.py` ou `iniciar.bat`)
