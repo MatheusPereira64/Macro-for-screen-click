@@ -195,6 +195,7 @@ Macro Script for character selection/
 │   │   └── icon_macro_clicker.ico # Ícone ICO (gerado automaticamente)
 │   └── README.md             # Documentação detalhada
 ├── GUIA_INSTALACAO.md        # Guia completo de instalação
+├── LICENSE                   # Licença MIT
 └── README.md                 # Este arquivo
 ```
 
@@ -218,7 +219,7 @@ Macro Script for character selection/
 
 ## 📝 Licença
 
-Este projeto é fornecido "como está" para uso pessoal e educacional.
+Este projeto é distribuído sob a [Licença MIT](LICENSE): você pode usar, copiar, modificar e redistribuir o código, inclusive para fins comerciais, desde que mantenha o aviso de copyright e o texto da licença. O software é fornecido "como está", sem garantias.
 
 ## 📚 Documentação Adicional
 
